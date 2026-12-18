@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import com.example.eltiempo.R
 import com.example.eltiempo.data.model.DailyForecast
 import com.example.eltiempo.data.model.Forecast
@@ -65,6 +66,18 @@ fun ForecastContent(
             DayRow(day = day, isToday = index == 0)
         }
         extraContent()
+        item {
+            // Open-Meteo pide citar la fuente de los datos (licencia CC BY 4.0)
+            Text(
+                text = stringResource(R.string.atribucion),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = dimensionResource(R.dimen.espacio_mediano))
+            )
+        }
     }
 }
 

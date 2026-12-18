@@ -26,7 +26,7 @@ import com.example.eltiempo.ui.theme.ElTiempoTheme
 
 /** Pantalla con estado: observa el ViewModel. */
 @Composable
-fun WeatherScreen(viewModel: WeatherViewModel = viewModel()) {
+fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewModel.Factory)) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     WeatherContent(uiState = uiState, onRetry = viewModel::load)
 }

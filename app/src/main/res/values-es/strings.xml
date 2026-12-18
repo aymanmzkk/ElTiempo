@@ -14,6 +14,7 @@
     <string name="probabilidad_lluvia">☂ %1$d %%</string>
     <string name="hoy">Hoy</string>
     <string name="proximos_dias">Próximos días</string>
+    <string name="atribucion">Datos: Open-Meteo.com</string>
 
     <!-- Estado del cielo (código WMO) -->
     <string name="cielo_despejado">Despejado</string>
