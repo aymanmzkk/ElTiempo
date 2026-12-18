@@ -75,6 +75,16 @@ class WeatherViewModel(
         lastRequest?.let { load(it) }
     }
 
+    /**
+     * Actualizar al agitar el móvil. Devuelve false si todavía no hay ningún
+     * sitio elegido. Si ya está cargando no lanza otra petición.
+     */
+    fun refresh(): Boolean {
+        if (lastRequest == null) return false
+        if (_uiState.value != WeatherUiState.Loading) retry()
+        return true
+    }
+
     private fun load(request: suspend () -> WeatherResult<Forecast>) {
         lastRequest = request
         loadJob?.cancel() // si el usuario busca otra cosa, la petición anterior ya no interesa

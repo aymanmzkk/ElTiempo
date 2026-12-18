@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
@@ -41,13 +40,13 @@ private const val UMBRAL_LLUVIA_RESALTADA = 50
 
 /**
  * Estado «éxito»: cabecera con el tiempo actual y la lista de los próximos días.
- * [extraContent] permite añadir más elementos al final de la lista.
+ * [showShakeHint] muestra la pista «Agita el móvil para actualizar».
  */
 @Composable
 fun ForecastContent(
     forecast: Forecast,
     modifier: Modifier = Modifier,
-    extraContent: LazyListScope.() -> Unit = {}
+    showShakeHint: Boolean = false
 ) {
     LazyColumn(
         modifier = modifier,
@@ -65,7 +64,19 @@ fun ForecastContent(
         itemsIndexed(forecast.days, key = { _, day -> day.date.toEpochDay() }) { index, day ->
             DayRow(day = day, isToday = index == 0)
         }
-        extraContent()
+        if (showShakeHint) {
+            item {
+                Text(
+                    text = stringResource(R.string.agitar_pista),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = dimensionResource(R.dimen.espacio_mediano))
+                )
+            }
+        }
         item {
             // Open-Meteo pide citar la fuente de los datos (licencia CC BY 4.0)
             Text(

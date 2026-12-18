@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -139,6 +140,20 @@ class WeatherViewModelTest {
         viewModel.useMyLocation()
         assertEquals(WeatherUiState.Empty, viewModel.uiState.value)
         assertEquals(0, forecastApi.calls)
+    }
+
+    @Test
+    fun agitarSinSitioElegido_noHaceNada() {
+        assertFalse(viewModel.refresh())
+        assertEquals(WeatherUiState.Empty, viewModel.uiState.value)
+    }
+
+    @Test
+    fun agitarConSitio_vuelveAPedirLaPrevision() {
+        viewModel.onQueryChange("Sevilla")
+        viewModel.searchCity()
+        assertTrue(viewModel.refresh())
+        assertEquals(2, forecastApi.calls)
     }
 
     @Test

@@ -41,6 +41,11 @@
     <string name="error_sin_app_compartir">No hay ninguna app con la que compartir.</string>
     <string name="boton_ajustes">Ajustes</string>
 
+    <!-- Sensores -->
+    <string name="agitar_pista">Agita el móvil para actualizar</string>
+    <string name="agitar_actualizando">Actualizando la previsión…</string>
+    <string name="agitar_sin_sitio">Primero busca una ciudad; luego agita para actualizar.</string>
+
     <!-- Previsión -->
     <string name="temperatura">%1$d°</string>
     <string name="max_min">%1$d° / %2$d°</string>

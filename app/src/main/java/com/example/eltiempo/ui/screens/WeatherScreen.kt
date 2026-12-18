@@ -32,7 +32,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -53,6 +55,8 @@ import com.example.eltiempo.ui.components.ForecastContent
 import com.example.eltiempo.ui.components.LoadingContent
 import com.example.eltiempo.ui.components.LocationRationaleDialog
 import com.example.eltiempo.ui.components.SearchSection
+import com.example.eltiempo.sensors.ShakeEffect
+import com.example.eltiempo.sensors.hasAccelerometer
 import com.example.eltiempo.ui.theme.ElTiempoTheme
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -80,7 +84,26 @@ fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewM
     val shareTitle = stringResource(R.string.compartir_titulo)
     val shareText = (uiState as? WeatherUiState.Success)?.forecast?.let { shareText(it) }
     val placeLabel = (uiState as? WeatherUiState.Success)?.forecast?.city ?: stringResource(R.string.tu_ubicacion)
-    val showMessage: (String) -> Unit = { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
+    val showMessage: (String) -> Unit = { message ->
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss() // el mensaje nuevo sustituye al anterior
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    // Agitar el móvil = actualizar, con vibración corta y un mensaje como respuesta
+    val haptics = LocalHapticFeedback.current
+    val updatingMessage = stringResource(R.string.agitar_actualizando)
+    val noPlaceMessage = stringResource(R.string.agitar_sin_sitio)
+    val canShake = remember(context) { hasAccelerometer(context) }
+    ShakeEffect {
+        if (viewModel.refresh()) {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            showMessage(updatingMessage)
+        } else {
+            showMessage(noPlaceMessage)
+        }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -129,6 +152,7 @@ fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewM
         onSearch = viewModel::searchCity,
         onUseLocation = onUseLocation,
         onRetry = viewModel::retry,
+        showShakeHint = canShake,
         onShare = {
             if (shareText != null && !Intents.share(context, shareText, shareTitle)) showMessage(noShareMessage)
         },
@@ -170,6 +194,7 @@ fun WeatherContent(
     onRetry: () -> Unit = {},
     onShare: () -> Unit = {},
     onOpenMap: () -> Unit = {},
+    showShakeHint: Boolean = false,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     Scaffold(
@@ -220,7 +245,7 @@ fun WeatherContent(
                         onRetry = onRetry,
                         modifier = modifier
                     )
-                    is WeatherUiState.Success -> ForecastContent(uiState.forecast, modifier)
+                    is WeatherUiState.Success -> ForecastContent(uiState.forecast, modifier, showShakeHint)
                 }
             }
         }
