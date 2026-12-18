@@ -17,8 +17,11 @@ object NetworkModule {
     const val FORECAST_BASE_URL = "https://api.open-meteo.com/"
     const val GEOCODING_BASE_URL = "https://geocoding-api.open-meteo.com/"
 
-    /** Las coordenadas van en la URL: se ocultan antes de escribir el log. */
-    private val coordinatesInUrl = Regex("(latitude|longitude)=[^&\\s]+")
+    /**
+     * Las coordenadas y la ciudad buscada van en la URL: se ocultan antes de
+     * escribir el log para que no aparezcan en Logcat.
+     */
+    private val privateParamsInUrl = Regex("(latitude|longitude|name)=[^&\\s]+")
 
     /** Ignora los campos del JSON que no usamos (timezone, units…). */
     val json = Json { ignoreUnknownKeys = true }
@@ -39,12 +42,15 @@ object NetworkModule {
         // Logs de red solo en debug: en release no se añade el interceptor
         if (BuildConfig.DEBUG) {
             val logger = HttpLoggingInterceptor { message ->
-                Log.d("OkHttp", message.replace(coordinatesInUrl, "\$1=***"))
+                Log.d("OkHttp", redactPrivateParams(message))
             }
             builder.addInterceptor(logger.apply { level = HttpLoggingInterceptor.Level.BASIC })
         }
         return builder.build()
     }
+
+    /** Sustituye por *** el valor de latitude, longitude y name en un texto de log. */
+    fun redactPrivateParams(message: String): String = message.replace(privateParamsInUrl, "\$1=***")
 
     fun openMeteoApi(client: OkHttpClient, baseUrl: String = FORECAST_BASE_URL): OpenMeteoApi =
         retrofit(client, baseUrl).create(OpenMeteoApi::class.java)

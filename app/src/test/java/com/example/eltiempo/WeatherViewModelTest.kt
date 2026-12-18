@@ -4,6 +4,7 @@ import com.example.eltiempo.data.WeatherError
 import com.example.eltiempo.data.WeatherRepository
 import com.example.eltiempo.data.location.Coordinates
 import com.example.eltiempo.data.location.LocationSource
+import com.example.eltiempo.data.model.TemperatureUnit
 import com.example.eltiempo.data.remote.CityDto
 import com.example.eltiempo.data.remote.CurrentDto
 import com.example.eltiempo.data.remote.DailyDto
@@ -36,10 +37,13 @@ class WeatherViewModelTest {
     private class FakeForecastApi : OpenMeteoApi {
         var failWith: IOException? = null
         var calls = 0
+        var lastUnit: String? = null
         override suspend fun getForecast(
-            latitude: Double, longitude: Double, current: String, daily: String, timezone: String, forecastDays: Int
+            latitude: Double, longitude: Double, current: String, daily: String,
+            temperatureUnit: String, timezone: String, forecastDays: Int
         ): ForecastResponse {
             calls++
+            lastUnit = temperatureUnit
             failWith?.let { throw it }
             return ForecastResponse(
                 latitude, longitude,
@@ -72,17 +76,18 @@ class WeatherViewModelTest {
     private val location = FakeLocation()
     private val dao = FakeCachedForecastDao()
     private val rainAlerts = FakeRainAlerts()
+    private val preferences = FakeUserPreferences()
     private val repository = WeatherRepository(forecastApi, geocodingApi, dao)
     private lateinit var viewModel: WeatherViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        viewModel = WeatherViewModel(repository, location, rainAlerts)
+        viewModel = WeatherViewModel(repository, location, rainAlerts, preferences)
     }
 
     /** Simula abrir la app otra vez (ViewModel nuevo con la misma base de datos). */
-    private fun reopenApp() = WeatherViewModel(repository, location, rainAlerts)
+    private fun reopenApp() = WeatherViewModel(repository, location, rainAlerts, preferences)
 
     @After
     fun tearDown() = Dispatchers.resetMain()
@@ -193,6 +198,33 @@ class WeatherViewModelTest {
         assertTrue(rainAlerts.enabled.value)
         viewModel.setRainAlert(false)
         assertFalse(rainAlerts.enabled.value)
+    }
+
+    @Test
+    fun cambiarAFahrenheit_seGuardaYVuelveAPedirEnFahrenheit() {
+        viewModel.onQueryChange("Sevilla")
+        viewModel.searchCity()
+        viewModel.setUnit(TemperatureUnit.FAHRENHEIT)
+
+        assertEquals(TemperatureUnit.FAHRENHEIT, preferences.unit.value)
+        assertEquals("fahrenheit", forecastApi.lastUnit)
+        val state = viewModel.uiState.value as WeatherUiState.Success
+        assertEquals(TemperatureUnit.FAHRENHEIT, state.forecast.unit)
+    }
+
+    @Test
+    fun ciudadEncontrada_seGuardaComoUltimaYSeRellenaAlVolverAAbrir() {
+        viewModel.onQueryChange("sevilla")
+        viewModel.searchCity()
+        assertEquals("Sevilla", preferences.lastCity.value)
+        assertEquals("Sevilla", reopenApp().query.value)
+    }
+
+    @Test
+    fun ubicacion_noSeGuardaComoUltimaCiudad() {
+        location.name = "Getafe"
+        viewModel.useMyLocation()
+        assertNull(preferences.lastCity.value)
     }
 
     @Test

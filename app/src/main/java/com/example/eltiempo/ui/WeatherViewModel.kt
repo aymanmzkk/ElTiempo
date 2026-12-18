@@ -11,12 +11,15 @@ import com.example.eltiempo.data.WeatherRepository
 import com.example.eltiempo.data.WeatherResult
 import com.example.eltiempo.data.location.LocationSource
 import com.example.eltiempo.data.model.Forecast
+import com.example.eltiempo.data.model.TemperatureUnit
+import com.example.eltiempo.data.preferences.UserPreferences
 import com.example.eltiempo.work.RainAlerts
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -28,7 +31,8 @@ import java.util.Locale
 class WeatherViewModel(
     private val repository: WeatherRepository,
     private val location: LocationSource,
-    private val rainAlerts: RainAlerts
+    private val rainAlerts: RainAlerts,
+    private val preferences: UserPreferences
 ) : ViewModel() {
 
     /** Si no hay nada guardado, al abrir la app todavía no hay sitio: estado vacío. */
@@ -50,8 +54,32 @@ class WeatherViewModel(
     val rainAlertEnabled: StateFlow<Boolean> = rainAlerts.enabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
+    /** Unidad elegida (°C / °F), guardada en DataStore. */
+    val unit: StateFlow<TemperatureUnit> = preferences.unit
+        .stateIn(viewModelScope, SharingStarted.Eagerly, TemperatureUnit.CELSIUS)
+
     init {
+        prefillLastCity()
         showCachedThenRefresh()
+    }
+
+    /** Pone en el buscador la última ciudad buscada. */
+    private fun prefillLastCity() {
+        viewModelScope.launch {
+            val city = preferences.lastCity.first()
+            if (city != null && _query.value.isEmpty()) _query.value = city
+        }
+    }
+
+    /** Lee la unidad en el momento de pedir: así Reintentar usa la unidad actual. */
+    private suspend fun currentUnit(): TemperatureUnit = preferences.unit.first()
+
+    fun setUnit(newUnit: TemperatureUnit) {
+        if (newUnit == unit.value) return
+        viewModelScope.launch {
+            preferences.setUnit(newUnit)
+            refresh() // vuelve a pedir la previsión en la unidad nueva
+        }
     }
 
     /**
@@ -63,7 +91,9 @@ class WeatherViewModel(
             val cached = repository.cachedForecast() ?: return@launch
             _uiState.value = WeatherUiState.Success(cached.forecast)
 
-            val request = suspend { repository.getForecast(cached.city, cached.latitude, cached.longitude) }
+            val request = suspend {
+                repository.getForecast(cached.city, cached.latitude, cached.longitude, currentUnit())
+            }
             lastRequest = request
             _uiState.value = when (val result = request()) {
                 is WeatherResult.Success -> WeatherUiState.Success(result.data)
@@ -88,7 +118,12 @@ class WeatherViewModel(
             is CityQuery.Valid -> {
                 _queryError.value = null
                 val language = Locale.getDefault().language
-                load { repository.getForecastForCity(result.name, language) }
+                load {
+                    repository.getForecastForCity(result.name, language, currentUnit()).also {
+                        // Se guarda el nombre oficial (p. ej. «sevilla» -> «Sevilla»)
+                        if (it is WeatherResult.Success) it.data.city?.let { city -> preferences.setLastCity(city) }
+                    }
+                }
             }
         }
     }
@@ -100,7 +135,7 @@ class WeatherViewModel(
             val coordinates = location.currentLocation()
                 ?: return@load WeatherResult.Failure(WeatherError.LOCATION_UNAVAILABLE)
             val placeName = location.placeName(coordinates) // null -> «Tu ubicación»
-            repository.getForecast(placeName, coordinates.latitude, coordinates.longitude)
+            repository.getForecast(placeName, coordinates.latitude, coordinates.longitude, currentUnit())
         }
     }
 
@@ -139,7 +174,8 @@ class WeatherViewModel(
                 WeatherViewModel(
                     app.container.weatherRepository,
                     app.container.locationSource,
-                    app.container.rainAlerts
+                    app.container.rainAlerts,
+                    app.container.preferences
                 )
             }
         }

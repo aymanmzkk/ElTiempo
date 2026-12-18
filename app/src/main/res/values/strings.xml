@@ -26,7 +26,7 @@
 
     <!-- Permiso de ubicación -->
     <string name="permiso_titulo">Use your location</string>
-    <string name="permiso_texto">To show the weather where you are, the app needs your approximate location. It is only used to request the forecast: it is not saved or shared.</string>
+    <string name="permiso_texto">To show the weather where you are, the app needs your approximate location. It is only sent to Open-Meteo to request the forecast and is kept on this phone with the last forecast.</string>
     <string name="permiso_continuar">Continue</string>
     <string name="permiso_ahora_no">Not now</string>
     <string name="permiso_denegado">Without location permission you can still search for a city.</string>
@@ -36,7 +36,7 @@
     <string name="cd_compartir">Share forecast</string>
     <string name="cd_ver_mapa">Show on map</string>
     <string name="compartir_titulo">Share forecast with…</string>
-    <string name="compartir_texto">Weather in %1$s: %2$d°, %3$s. Today max %4$d° / min %5$d°, chance of rain %6$d%%. (Data: Open-Meteo.com)</string>
+    <string name="compartir_texto">Weather in %1$s: %2$s, %3$s. Today max %4$d° / min %5$d°, chance of rain %6$d%%. (Data: Open-Meteo.com)</string>
     <string name="error_sin_app_mapas">There is no map app to open this place.</string>
     <string name="error_sin_app_compartir">There is no app to share with.</string>
     <string name="boton_ajustes">Settings</string>
@@ -57,8 +57,13 @@
     <string name="notif_texto">%1$d%% chance of rain in %2$s. Take an umbrella!</string>
     <string name="notif_permiso_denegado">Without notification permission the rain alert cannot warn you.</string>
 
+    <!-- Preferencias -->
+    <string name="unidad_c" translatable="false">°C</string>
+    <string name="unidad_f" translatable="false">°F</string>
+    <string name="cd_unidad">Temperature unit</string>
+    <string name="temperatura_con_unidad" translatable="false">%1$d%2$s</string>
+
     <!-- Previsión -->
-    <string name="temperatura">%1$d°</string>
     <string name="max_min">%1$d° / %2$d°</string>
     <string name="probabilidad_lluvia">☂ %1$d %%</string>
     <string name="hoy">Today</string>

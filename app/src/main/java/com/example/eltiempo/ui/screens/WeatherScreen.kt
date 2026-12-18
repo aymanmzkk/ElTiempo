@@ -47,6 +47,7 @@ import com.example.eltiempo.R
 import com.example.eltiempo.data.SampleData
 import com.example.eltiempo.data.WeatherError
 import com.example.eltiempo.data.model.Forecast
+import com.example.eltiempo.data.model.TemperatureUnit
 import com.example.eltiempo.ui.Intents
 import com.example.eltiempo.ui.WeatherUiState
 import com.example.eltiempo.ui.WeatherViewModel
@@ -71,6 +72,7 @@ fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewM
     val query by viewModel.query.collectAsStateWithLifecycle()
     val queryError by viewModel.queryError.collectAsStateWithLifecycle()
     val rainAlertEnabled by viewModel.rainAlertEnabled.collectAsStateWithLifecycle()
+    val unit by viewModel.unit.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -179,6 +181,8 @@ fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewM
         onQueryChange = viewModel::onQueryChange,
         onSearch = viewModel::searchCity,
         onUseLocation = onUseLocation,
+        unit = unit,
+        onUnitChange = viewModel::setUnit,
         onRetry = viewModel::retry,
         showShakeHint = canShake,
         rainAlertEnabled = rainAlertEnabled,
@@ -203,7 +207,11 @@ private fun shareText(forecast: Forecast): String {
     return stringResource(
         R.string.compartir_texto,
         forecast.city ?: stringResource(R.string.tu_ubicacion),
-        forecast.current.temperature.roundToInt(),
+        stringResource(
+            R.string.temperatura_con_unidad,
+            forecast.current.temperature.roundToInt(),
+            stringResource(forecast.unit.symbol)
+        ),
         stringResource(forecast.current.condition.label).lowercase(),
         today.maxTemperature.roundToInt(),
         today.minTemperature.roundToInt(),
@@ -221,6 +229,8 @@ fun WeatherContent(
     onQueryChange: (String) -> Unit = {},
     onSearch: () -> Unit = {},
     onUseLocation: () -> Unit = {},
+    unit: TemperatureUnit = TemperatureUnit.CELSIUS,
+    onUnitChange: (TemperatureUnit) -> Unit = {},
     onRetry: () -> Unit = {},
     onShare: () -> Unit = {},
     onOpenMap: () -> Unit = {},
@@ -259,6 +269,8 @@ fun WeatherContent(
                 onQueryChange = onQueryChange,
                 onSearch = onSearch,
                 onUseLocation = onUseLocation,
+                unit = unit,
+                onUnitChange = onUnitChange,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = dimensionResource(R.dimen.margen_pantalla))

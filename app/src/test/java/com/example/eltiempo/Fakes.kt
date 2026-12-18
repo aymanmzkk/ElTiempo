@@ -2,6 +2,8 @@ package com.example.eltiempo
 
 import com.example.eltiempo.data.local.CachedForecastDao
 import com.example.eltiempo.data.local.CachedForecastEntity
+import com.example.eltiempo.data.model.TemperatureUnit
+import com.example.eltiempo.data.preferences.UserPreferences
 import com.example.eltiempo.work.RainAlerts
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -21,5 +23,17 @@ class FakeRainAlerts : RainAlerts {
     }
     override fun disable() {
         enabled.value = false
+    }
+}
+
+/** DataStore en memoria. */
+class FakeUserPreferences : UserPreferences {
+    override val unit = MutableStateFlow(TemperatureUnit.CELSIUS)
+    override val lastCity = MutableStateFlow<String?>(null)
+    override suspend fun setUnit(unit: TemperatureUnit) {
+        this.unit.value = unit
+    }
+    override suspend fun setLastCity(city: String) {
+        lastCity.value = city
     }
 }

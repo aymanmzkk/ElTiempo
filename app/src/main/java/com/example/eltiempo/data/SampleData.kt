@@ -3,6 +3,7 @@ package com.example.eltiempo.data
 import com.example.eltiempo.data.model.CurrentWeather
 import com.example.eltiempo.data.model.DailyForecast
 import com.example.eltiempo.data.model.Forecast
+import com.example.eltiempo.data.model.TemperatureUnit
 import com.example.eltiempo.data.model.WeatherCondition
 import java.time.LocalDate
 
@@ -20,6 +21,7 @@ object SampleData {
             DailyForecast(today.plusDays(2), WeatherCondition.RAIN, 15.0, 9.0, 60),
             DailyForecast(today.plusDays(3), WeatherCondition.CLEAR, 19.0, 8.0, 5)
         ),
+        unit = TemperatureUnit.CELSIUS,
         updatedAtMillis = System.currentTimeMillis()
     )
 }

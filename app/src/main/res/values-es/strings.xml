@@ -26,7 +26,7 @@
 
     <!-- Permiso de ubicación -->
     <string name="permiso_titulo">Usar tu ubicación</string>
-    <string name="permiso_texto">Para mostrarte el tiempo de donde estás, la app necesita tu ubicación aproximada. Solo se usa para pedir la previsión: no se guarda ni se comparte.</string>
+    <string name="permiso_texto">Para mostrarte el tiempo de donde estás, la app necesita tu ubicación aproximada. Solo se envía a Open-Meteo para pedir la previsión y se guarda en este móvil junto con la última previsión.</string>
     <string name="permiso_continuar">Continuar</string>
     <string name="permiso_ahora_no">Ahora no</string>
     <string name="permiso_denegado">Sin permiso de ubicación puedes seguir buscando una ciudad.</string>
@@ -36,7 +36,7 @@
     <string name="cd_compartir">Compartir previsión</string>
     <string name="cd_ver_mapa">Ver en el mapa</string>
     <string name="compartir_titulo">Compartir previsión con…</string>
-    <string name="compartir_texto">El tiempo en %1$s: %2$d°, %3$s. Hoy máx. %4$d° / mín. %5$d°, probabilidad de lluvia %6$d %%. (Datos: Open-Meteo.com)</string>
+    <string name="compartir_texto">El tiempo en %1$s: %2$s, %3$s. Hoy máx. %4$d° / mín. %5$d°, probabilidad de lluvia %6$d %%. (Datos: Open-Meteo.com)</string>
     <string name="error_sin_app_mapas">No hay ninguna app de mapas para abrir este sitio.</string>
     <string name="error_sin_app_compartir">No hay ninguna app con la que compartir.</string>
     <string name="boton_ajustes">Ajustes</string>
@@ -57,8 +57,10 @@
     <string name="notif_texto">Probabilidad de lluvia del %1$d %% en %2$s. ¡Coge el paraguas!</string>
     <string name="notif_permiso_denegado">Sin permiso de notificaciones no se puede avisar de la lluvia.</string>
 
+    <!-- Preferencias -->
+    <string name="cd_unidad">Unidad de temperatura</string>
+
     <!-- Previsión -->
-    <string name="temperatura">%1$d°</string>
     <string name="max_min">%1$d° / %2$d°</string>
     <string name="probabilidad_lluvia">☂ %1$d %%</string>
     <string name="hoy">Hoy</string>

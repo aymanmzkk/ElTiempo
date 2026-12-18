@@ -12,6 +12,8 @@ data class Forecast(
     val longitude: Double,
     val current: CurrentWeather,
     val days: List<DailyForecast>,
+    /** Unidad en la que vienen todas las temperaturas. */
+    val unit: TemperatureUnit,
     /** Cuándo se descargó (milisegundos desde 1970). */
     val updatedAtMillis: Long
 )

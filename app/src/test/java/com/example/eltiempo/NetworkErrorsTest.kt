@@ -3,6 +3,7 @@ package com.example.eltiempo
 import com.example.eltiempo.data.WeatherError
 import com.example.eltiempo.data.WeatherRepository
 import com.example.eltiempo.data.WeatherResult
+import com.example.eltiempo.data.model.TemperatureUnit
 import com.example.eltiempo.data.remote.NetworkModule
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
@@ -33,7 +34,7 @@ class NetworkErrorsTest {
     }
 
     private fun result(repo: WeatherRepository = repository()) =
-        runBlocking { repo.getForecast("Madrid", 40.4, -3.7) }
+        runBlocking { repo.getForecast("Madrid", 40.4, -3.7, TemperatureUnit.CELSIUS) }
 
     private fun assertFailure(expected: WeatherError, actual: WeatherResult<*>) =
         assertEquals(WeatherResult.Failure(expected), actual)
@@ -57,6 +58,16 @@ class NetworkErrorsTest {
     }
 
     @Test
+    fun fahrenheit_sePideALaApiYSeGuardaConLaPrevision() {
+        server.enqueue(MockResponse().setBody(VALID_JSON))
+        runBlocking { repository().getForecast("Madrid", 40.4, -3.7, TemperatureUnit.FAHRENHEIT) }
+
+        assertTrue(server.takeRequest().path!!.contains("temperature_unit=fahrenheit"))
+        val cached = runBlocking { repository().cachedForecast() }!!
+        assertEquals(TemperatureUnit.FAHRENHEIT, cached.forecast.unit)
+    }
+
+    @Test
     fun error_noBorraLaCacheAnterior() {
         server.enqueue(MockResponse().setBody(VALID_JSON))
         result()
@@ -68,7 +79,8 @@ class NetworkErrorsTest {
     @Test
     fun cacheConJsonEstropeado_seIgnora() {
         dao.stored = com.example.eltiempo.data.local.CachedForecastEntity(
-            city = "X", latitude = 0.0, longitude = 0.0, responseJson = "{roto", updatedAtMillis = 0
+            city = "X", latitude = 0.0, longitude = 0.0, responseJson = "{roto", updatedAtMillis = 0,
+            unit = "celsius"
         )
         assertEquals(null, runBlocking { repository().cachedForecast() })
     }
@@ -112,7 +124,7 @@ class NetworkErrorsTest {
     @Test
     fun ciudadQueNoExiste_esCiudadNoEncontrada() {
         server.enqueue(MockResponse().setBody("""{"generationtime_ms":0.5}""")) // sin "results"
-        val result = runBlocking { repository().getForecastForCity("Xyzzyqq", "es") }
+        val result = runBlocking { repository().getForecastForCity("Xyzzyqq", "es", TemperatureUnit.CELSIUS) }
         assertFailure(WeatherError.CITY_NOT_FOUND, result)
     }
 
@@ -120,7 +132,7 @@ class NetworkErrorsTest {
     fun ciudadEncontrada_pideLaPrevisionDeSusCoordenadas() {
         server.enqueue(MockResponse().setBody("""{"results":[{"name":"Sevilla","latitude":37.38,"longitude":-5.97}]}"""))
         server.enqueue(MockResponse().setBody(VALID_JSON))
-        val result = runBlocking { repository().getForecastForCity("sevilla", "es") }
+        val result = runBlocking { repository().getForecastForCity("sevilla", "es", TemperatureUnit.CELSIUS) }
 
         assertEquals("Sevilla", (result as WeatherResult.Success).data.city)
         assertTrue(server.takeRequest().path!!.startsWith("/v1/search?name=sevilla"))

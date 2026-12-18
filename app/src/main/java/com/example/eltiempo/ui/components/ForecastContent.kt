@@ -129,7 +129,11 @@ private fun CurrentWeatherHeader(forecast: Forecast) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = stringResource(R.string.temperatura, forecast.current.temperature.roundToInt()),
+                text = stringResource(
+                    R.string.temperatura_con_unidad,
+                    forecast.current.temperature.roundToInt(),
+                    stringResource(forecast.unit.symbol)
+                ),
                 style = MaterialTheme.typography.displayLarge,
                 fontWeight = FontWeight.Bold
             )

@@ -1,5 +1,6 @@
 package com.example.eltiempo.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -7,6 +8,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
  * Última previsión descargada. Solo hay una fila (id = 0): cada descarga nueva
@@ -20,7 +23,9 @@ data class CachedForecastEntity(
     val latitude: Double,
     val longitude: Double,
     val responseJson: String,
-    val updatedAtMillis: Long
+    val updatedAtMillis: Long,
+    /** Unidad de las temperaturas guardadas ("celsius" o "fahrenheit"). Añadida en la versión 2. */
+    @ColumnInfo(defaultValue = "celsius") val unit: String
 )
 
 @Dao
@@ -33,8 +38,15 @@ interface CachedForecastDao {
     suspend fun save(forecast: CachedForecastEntity)
 }
 
-// exportSchema = false: es la versión 1 y no hay migraciones que comprobar todavía
-@Database(entities = [CachedForecastEntity::class], version = 1, exportSchema = false)
+// exportSchema = false: la única migración es la de abajo, escrita a mano
+@Database(entities = [CachedForecastEntity::class], version = 2, exportSchema = false)
 abstract class ElTiempoDatabase : RoomDatabase() {
     abstract fun cachedForecastDao(): CachedForecastDao
+}
+
+/** v1 -> v2: nueva columna «unit». Así quien ya tenía la app no pierde la previsión guardada. */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE cached_forecast ADD COLUMN unit TEXT NOT NULL DEFAULT 'celsius'")
+    }
 }

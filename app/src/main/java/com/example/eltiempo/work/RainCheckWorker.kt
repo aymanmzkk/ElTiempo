@@ -31,7 +31,7 @@ class RainCheckWorker(context: Context, params: WorkerParameters) : CoroutineWor
         val repository = (applicationContext as ElTiempoApplication).container.weatherRepository
         val place = repository.cachedForecast() ?: return Result.success() // aún no se ha consultado nada
 
-        return when (val result = repository.getForecast(place.city, place.latitude, place.longitude)) {
+        return when (val result = repository.getForecast(place.city, place.latitude, place.longitude, place.forecast.unit)) {
             is WeatherResult.Success -> {
                 rainyTomorrow(result.data)?.let { showNotification(place.city, it.rainProbability) }
                 Result.success()

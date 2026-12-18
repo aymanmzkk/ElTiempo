@@ -12,9 +12,15 @@
     <!-- Android 13+: las notificaciones necesitan permiso en tiempo de ejecución -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- WorkManager añade al manifiesto final WAKE_LOCK, ACCESS_NETWORK_STATE
+         (para la restricción «con conexión»), RECEIVE_BOOT_COMPLETED (para volver
+         a programar la tarea tras reiniciar) y FOREGROUND_SERVICE. Todos son
+         permisos normales que no se piden al usuario. -->
+
     <application
         android:name=".ElTiempoApplication"
         android:allowBackup="true"
+        android:usesCleartextTraffic="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
