@@ -32,6 +32,15 @@
     <string name="permiso_denegado">Sin permiso de ubicación puedes seguir buscando una ciudad.</string>
     <string name="permiso_denegado_siempre">El permiso de ubicación está bloqueado. Puedes buscar una ciudad o permitirlo en los ajustes de la app.</string>
 
+    <!-- Compartir, mapa y ajustes -->
+    <string name="cd_compartir">Compartir previsión</string>
+    <string name="cd_ver_mapa">Ver en el mapa</string>
+    <string name="compartir_titulo">Compartir previsión con…</string>
+    <string name="compartir_texto">El tiempo en %1$s: %2$d°, %3$s. Hoy máx. %4$d° / mín. %5$d°, probabilidad de lluvia %6$d %%. (Datos: Open-Meteo.com)</string>
+    <string name="error_sin_app_mapas">No hay ninguna app de mapas para abrir este sitio.</string>
+    <string name="error_sin_app_compartir">No hay ninguna app con la que compartir.</string>
+    <string name="boton_ajustes">Ajustes</string>
+
     <!-- Previsión -->
     <string name="temperatura">%1$d°</string>
     <string name="max_min">%1$d° / %2$d°</string>

@@ -12,10 +12,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -37,6 +43,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.eltiempo.R
 import com.example.eltiempo.data.SampleData
 import com.example.eltiempo.data.WeatherError
+import com.example.eltiempo.data.model.Forecast
+import com.example.eltiempo.ui.Intents
 import com.example.eltiempo.ui.WeatherUiState
 import com.example.eltiempo.ui.WeatherViewModel
 import com.example.eltiempo.ui.components.EmptyContent
@@ -47,6 +55,7 @@ import com.example.eltiempo.ui.components.LocationRationaleDialog
 import com.example.eltiempo.ui.components.SearchSection
 import com.example.eltiempo.ui.theme.ElTiempoTheme
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 private const val LOCATION_PERMISSION = Manifest.permission.ACCESS_COARSE_LOCATION
 
@@ -65,6 +74,13 @@ fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewM
 
     val deniedMessage = stringResource(R.string.permiso_denegado)
     val blockedMessage = stringResource(R.string.permiso_denegado_siempre)
+    val settingsLabel = stringResource(R.string.boton_ajustes)
+    val noMapsMessage = stringResource(R.string.error_sin_app_mapas)
+    val noShareMessage = stringResource(R.string.error_sin_app_compartir)
+    val shareTitle = stringResource(R.string.compartir_titulo)
+    val shareText = (uiState as? WeatherUiState.Success)?.forecast?.let { shareText(it) }
+    val placeLabel = (uiState as? WeatherUiState.Success)?.forecast?.city ?: stringResource(R.string.tu_ubicacion)
+    val showMessage: (String) -> Unit = { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -76,7 +92,15 @@ fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewM
             // marcó «No volver a preguntar» (o lo denegó dos veces): está bloqueado.
             val blocked = activity != null &&
                 !ActivityCompat.shouldShowRequestPermissionRationale(activity, LOCATION_PERMISSION)
-            scope.launch { snackbarHostState.showSnackbar(if (blocked) blockedMessage else deniedMessage) }
+            scope.launch {
+                if (blocked) {
+                    // Desde aquí solo se puede activar en Ajustes: se ofrece el atajo
+                    val result = snackbarHostState.showSnackbar(blockedMessage, actionLabel = settingsLabel)
+                    if (result == SnackbarResult.ActionPerformed) Intents.openAppSettings(context)
+                } else {
+                    snackbarHostState.showSnackbar(deniedMessage)
+                }
+            }
         }
     }
 
@@ -105,7 +129,31 @@ fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewM
         onSearch = viewModel::searchCity,
         onUseLocation = onUseLocation,
         onRetry = viewModel::retry,
+        onShare = {
+            if (shareText != null && !Intents.share(context, shareText, shareTitle)) showMessage(noShareMessage)
+        },
+        onOpenMap = {
+            val forecast = (uiState as? WeatherUiState.Success)?.forecast
+            if (forecast != null &&
+                !Intents.openMap(context, forecast.latitude, forecast.longitude, placeLabel)
+            ) showMessage(noMapsMessage)
+        },
         snackbarHostState = snackbarHostState
+    )
+}
+
+/** Texto para compartir: sitio, tiempo actual y resumen de hoy. Sin coordenadas. */
+@Composable
+private fun shareText(forecast: Forecast): String {
+    val today = forecast.days.first()
+    return stringResource(
+        R.string.compartir_texto,
+        forecast.city ?: stringResource(R.string.tu_ubicacion),
+        forecast.current.temperature.roundToInt(),
+        stringResource(forecast.current.condition.label).lowercase(),
+        today.maxTemperature.roundToInt(),
+        today.minTemperature.roundToInt(),
+        today.rainProbability
     )
 }
 
@@ -120,10 +168,27 @@ fun WeatherContent(
     onSearch: () -> Unit = {},
     onUseLocation: () -> Unit = {},
     onRetry: () -> Unit = {},
+    onShare: () -> Unit = {},
+    onOpenMap: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.app_name)) },
+                actions = {
+                    // Solo tiene sentido compartir o ver en el mapa cuando hay previsión
+                    if (uiState is WeatherUiState.Success) {
+                        IconButton(onClick = onOpenMap) {
+                            Icon(Icons.Filled.Place, contentDescription = stringResource(R.string.cd_ver_mapa))
+                        }
+                        IconButton(onClick = onShare) {
+                            Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.cd_compartir))
+                        }
+                    }
+                }
+            )
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         Column(
