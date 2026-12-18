@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">El Tiempo</string>
+
+    <!-- Estados de la pantalla -->
+    <string name="cargando">Cargando la previsión…</string>
+    <string name="vacio_titulo">Aún no hay previsión</string>
+    <string name="vacio_texto">No hay datos del tiempo que mostrar.</string>
+    <string name="error_generico">Algo ha fallado al cargar la previsión.</string>
+    <string name="boton_reintentar">Reintentar</string>
+
+    <!-- Previsión -->
+    <string name="temperatura">%1$d°</string>
+    <string name="max_min">%1$d° / %2$d°</string>
+    <string name="probabilidad_lluvia">☂ %1$d %%</string>
+    <string name="hoy">Hoy</string>
+    <string name="proximos_dias">Próximos días</string>
+
+    <!-- Estado del cielo (código WMO) -->
+    <string name="cielo_despejado">Despejado</string>
+    <string name="cielo_parcialmente_nuboso">Parcialmente nuboso</string>
+    <string name="cielo_nublado">Nublado</string>
+    <string name="cielo_niebla">Niebla</string>
+    <string name="cielo_lluvia">Lluvia</string>
+    <string name="cielo_nieve">Nieve</string>
+    <string name="cielo_tormenta">Tormenta</string>
+    <string name="cielo_desconocido">Desconocido</string>
+
+    <!-- Accesibilidad -->
+    <string name="cd_ubicacion">Ubicación</string>
+    <string name="cd_estado_cielo">Cielo: %1$s</string>
+    <string name="cd_probabilidad_lluvia">Probabilidad de lluvia: %1$d %%</string>
+
+    <!-- Datos de ejemplo (solo hasta tener la API y para las @Preview) -->
+    <string name="ciudad_ejemplo">Madrid</string>
+</resources>

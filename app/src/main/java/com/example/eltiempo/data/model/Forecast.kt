@@ -1,0 +1,27 @@
+package com.example.eltiempo.data.model
+
+import java.time.LocalDate
+
+/** Previsión completa de un sitio: el tiempo de ahora y el de los próximos días. */
+data class Forecast(
+    val city: String,
+    val latitude: Double,
+    val longitude: Double,
+    val current: CurrentWeather,
+    val days: List<DailyForecast>
+)
+
+/** El tiempo en este momento. */
+data class CurrentWeather(
+    val temperature: Double,
+    val condition: WeatherCondition
+)
+
+/** Resumen de un día. [rainProbability] va de 0 a 100. */
+data class DailyForecast(
+    val date: LocalDate,
+    val condition: WeatherCondition,
+    val maxTemperature: Double,
+    val minTemperature: Double,
+    val rainProbability: Int
+)

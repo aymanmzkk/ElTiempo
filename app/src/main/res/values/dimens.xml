@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="margen_pantalla">16dp</dimen>
+    <dimen name="espacio_pequeno">8dp</dimen>
+    <dimen name="espacio_mediano">12dp</dimen>
+    <dimen name="espacio_grande">24dp</dimen>
+    <dimen name="padding_tarjeta">16dp</dimen>
+    <dimen name="icono_cielo_grande">96dp</dimen>
+    <dimen name="icono_cielo_pequeno">28dp</dimen>
+    <dimen name="ancho_dia">56dp</dimen>
+</resources>

@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">Weather</string>
+
+    <!-- Estados de la pantalla -->
+    <string name="cargando">Loading forecast…</string>
+    <string name="vacio_titulo">No forecast yet</string>
+    <string name="vacio_texto">There is no weather data to show.</string>
+    <string name="error_generico">Something went wrong while loading the forecast.</string>
+    <string name="boton_reintentar">Retry</string>
+
+    <!-- Previsión -->
+    <string name="temperatura">%1$d°</string>
+    <string name="max_min">%1$d° / %2$d°</string>
+    <string name="probabilidad_lluvia">☂ %1$d %%</string>
+    <string name="hoy">Today</string>
+    <string name="proximos_dias">Next days</string>
+
+    <!-- Estado del cielo (código WMO) -->
+    <string name="cielo_despejado">Clear sky</string>
+    <string name="cielo_parcialmente_nuboso">Partly cloudy</string>
+    <string name="cielo_nublado">Cloudy</string>
+    <string name="cielo_niebla">Fog</string>
+    <string name="cielo_lluvia">Rain</string>
+    <string name="cielo_nieve">Snow</string>
+    <string name="cielo_tormenta">Thunderstorm</string>
+    <string name="cielo_desconocido">Unknown</string>
+
+    <!-- Accesibilidad -->
+    <string name="cd_ubicacion">Location</string>
+    <string name="cd_estado_cielo">Sky: %1$s</string>
+    <string name="cd_probabilidad_lluvia">Chance of rain: %1$d%%</string>
+
+    <!-- Datos de ejemplo (solo hasta tener la API y para las @Preview) -->
+    <string name="ciudad_ejemplo">Madrid</string>
+</resources>
