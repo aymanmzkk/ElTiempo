@@ -3,14 +3,34 @@
 
     <!-- Estados de la pantalla -->
     <string name="cargando">Loading forecast…</string>
-    <string name="vacio_titulo">No forecast yet</string>
-    <string name="vacio_texto">There is no weather data to show.</string>
+    <string name="vacio_titulo">Where do you want to check the weather?</string>
+    <string name="vacio_texto">Search for a city or use your location.</string>
     <string name="error_sin_conexion">No internet connection. Check your Wi-Fi or mobile data and try again.</string>
     <string name="error_tiempo_agotado">The weather service took too long to respond. Try again in a moment.</string>
     <string name="error_servidor">The weather service is having problems right now. Try again later.</string>
     <string name="error_respuesta">The weather data received is not valid.</string>
     <string name="error_conexion">Could not connect to the weather service.</string>
     <string name="boton_reintentar">Retry</string>
+
+    <!-- Búsqueda y ubicación -->
+    <string name="ciudad_label">City</string>
+    <string name="ciudad_placeholder">Search a city</string>
+    <string name="cd_buscar">Search</string>
+    <string name="boton_usar_ubicacion">Use my location</string>
+    <string name="tu_ubicacion">Your location</string>
+    <string name="validacion_vacia">Type the name of a city</string>
+    <string name="validacion_corta">The name is too short</string>
+    <string name="validacion_larga">The name is too long</string>
+    <string name="error_ciudad_no_encontrada">No city was found with that name.</string>
+    <string name="error_ubicacion_no_disponible">Your location could not be obtained. Check that location is turned on and try again.</string>
+
+    <!-- Permiso de ubicación -->
+    <string name="permiso_titulo">Use your location</string>
+    <string name="permiso_texto">To show the weather where you are, the app needs your approximate location. It is only used to request the forecast: it is not saved or shared.</string>
+    <string name="permiso_continuar">Continue</string>
+    <string name="permiso_ahora_no">Not now</string>
+    <string name="permiso_denegado">Without location permission you can still search for a city.</string>
+    <string name="permiso_denegado_siempre">Location permission is blocked. You can search for a city or allow it in the app settings.</string>
 
     <!-- Previsión -->
     <string name="temperatura">%1$d°</string>

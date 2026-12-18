@@ -5,6 +5,10 @@
     <!-- Permiso normal: se concede al instalar, no hay que pedirlo al usuario -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Permiso peligroso: se pide en tiempo de ejecución. Basta la ubicación
+         aproximada (unos 2 km) para dar el tiempo de la zona. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
     <application
         android:name=".ElTiempoApplication"
         android:allowBackup="true"

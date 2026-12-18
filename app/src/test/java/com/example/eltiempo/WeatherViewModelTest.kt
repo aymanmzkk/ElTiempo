@@ -1,0 +1,155 @@
+package com.example.eltiempo
+
+import com.example.eltiempo.data.WeatherError
+import com.example.eltiempo.data.WeatherRepository
+import com.example.eltiempo.data.location.Coordinates
+import com.example.eltiempo.data.location.LocationSource
+import com.example.eltiempo.data.remote.CityDto
+import com.example.eltiempo.data.remote.CurrentDto
+import com.example.eltiempo.data.remote.DailyDto
+import com.example.eltiempo.data.remote.ForecastResponse
+import com.example.eltiempo.data.remote.GeocodingApi
+import com.example.eltiempo.data.remote.GeocodingResponse
+import com.example.eltiempo.data.remote.OpenMeteoApi
+import com.example.eltiempo.ui.WeatherUiState
+import com.example.eltiempo.ui.WeatherViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.io.IOException
+import java.net.UnknownHostException
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class WeatherViewModelTest {
+
+    // ---------- Dobles de prueba (sin red ni dispositivo) ----------
+
+    private class FakeForecastApi : OpenMeteoApi {
+        var failWith: IOException? = null
+        var calls = 0
+        override suspend fun getForecast(
+            latitude: Double, longitude: Double, current: String, daily: String, timezone: String, forecastDays: Int
+        ): ForecastResponse {
+            calls++
+            failWith?.let { throw it }
+            return ForecastResponse(
+                latitude, longitude,
+                CurrentDto(temperature = 20.0, weatherCode = 0),
+                DailyDto(listOf("2026-12-18"), listOf(0), listOf(22.0), listOf(12.0), listOf(5))
+            )
+        }
+    }
+
+    private class FakeGeocodingApi : GeocodingApi {
+        var results = listOf(CityDto("Sevilla", 37.38, -5.97))
+        var calls = 0
+        override suspend fun search(name: String, count: Int, language: String, format: String): GeocodingResponse {
+            calls++
+            return GeocodingResponse(results)
+        }
+    }
+
+    private class FakeLocation : LocationSource {
+        var granted = true
+        var coordinates: Coordinates? = Coordinates(40.0, -3.0)
+        var name: String? = null
+        override fun hasPermission() = granted
+        override suspend fun currentLocation() = coordinates
+        override suspend fun placeName(coordinates: Coordinates) = name
+    }
+
+    private val forecastApi = FakeForecastApi()
+    private val geocodingApi = FakeGeocodingApi()
+    private val location = FakeLocation()
+    private lateinit var viewModel: WeatherViewModel
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        viewModel = WeatherViewModel(WeatherRepository(forecastApi, geocodingApi), location)
+    }
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    // ---------- Pruebas ----------
+
+    @Test
+    fun alAbrir_estadoVacioYSinPeticiones() {
+        assertEquals(WeatherUiState.Empty, viewModel.uiState.value)
+        assertEquals(0, forecastApi.calls)
+    }
+
+    @Test
+    fun busquedaVacia_muestraErrorDeValidacionYNoLlamaALaApi() {
+        viewModel.onQueryChange("  ")
+        viewModel.searchCity()
+        assertEquals(R.string.validacion_vacia, viewModel.queryError.value)
+        assertEquals(0, geocodingApi.calls)
+    }
+
+    @Test
+    fun escribirDeNuevo_borraElErrorDeValidacion() {
+        viewModel.searchCity()
+        viewModel.onQueryChange("Se")
+        assertNull(viewModel.queryError.value)
+    }
+
+    @Test
+    fun ciudadValida_muestraSuPrevision() {
+        viewModel.onQueryChange("sevilla")
+        viewModel.searchCity()
+        val state = viewModel.uiState.value as WeatherUiState.Success
+        assertEquals("Sevilla", state.forecast.city)
+    }
+
+    @Test
+    fun ciudadInexistente_errorCiudadNoEncontrada() {
+        geocodingApi.results = emptyList()
+        viewModel.onQueryChange("Xyzzyqq")
+        viewModel.searchCity()
+        assertEquals(WeatherUiState.Error(WeatherError.CITY_NOT_FOUND), viewModel.uiState.value)
+    }
+
+    @Test
+    fun ubicacionSinNombre_usaNullParaQueLaPantallaPongaTuUbicacion() {
+        viewModel.useMyLocation()
+        val state = viewModel.uiState.value as WeatherUiState.Success
+        assertNull(state.forecast.city)
+    }
+
+    @Test
+    fun ubicacionNoDisponible_errorPropio() {
+        location.coordinates = null
+        viewModel.useMyLocation()
+        assertEquals(WeatherUiState.Error(WeatherError.LOCATION_UNAVAILABLE), viewModel.uiState.value)
+    }
+
+    @Test
+    fun sinPermiso_noSePideNada() {
+        location.granted = false
+        viewModel.useMyLocation()
+        assertEquals(WeatherUiState.Empty, viewModel.uiState.value)
+        assertEquals(0, forecastApi.calls)
+    }
+
+    @Test
+    fun reintentar_repiteLaUltimaPeticion() {
+        forecastApi.failWith = UnknownHostException()
+        viewModel.useMyLocation()
+        assertEquals(WeatherUiState.Error(WeatherError.NO_CONNECTION), viewModel.uiState.value)
+
+        forecastApi.failWith = null
+        viewModel.retry()
+        assertTrue(viewModel.uiState.value is WeatherUiState.Success)
+        assertEquals(2, forecastApi.calls)
+    }
+}

@@ -21,12 +21,13 @@ class NetworkErrorsTest {
     @After
     fun tearDown() = server.shutdown()
 
-    private fun repository(baseUrl: String = server.url("/").toString()) = WeatherRepository(
-        NetworkModule.openMeteoApi(
-            NetworkModule.okHttpClient(connectTimeoutSeconds = 1, readTimeoutSeconds = 1),
-            baseUrl
+    private fun repository(baseUrl: String = server.url("/").toString()): WeatherRepository {
+        val client = NetworkModule.okHttpClient(connectTimeoutSeconds = 1, readTimeoutSeconds = 1)
+        return WeatherRepository(
+            NetworkModule.openMeteoApi(client, baseUrl),
+            NetworkModule.geocodingApi(client, baseUrl)
         )
-    )
+    }
 
     private fun result(repo: WeatherRepository = repository()) =
         runBlocking { repo.getForecast("Madrid", 40.4, -3.7) }
@@ -74,6 +75,24 @@ class NetworkErrorsTest {
         val url = server.url("/").toString()
         server.shutdown() // nadie escucha en ese puerto: ConnectException
         assertFailure(WeatherError.NO_CONNECTION, result(repository(url)))
+    }
+
+    @Test
+    fun ciudadQueNoExiste_esCiudadNoEncontrada() {
+        server.enqueue(MockResponse().setBody("""{"generationtime_ms":0.5}""")) // sin "results"
+        val result = runBlocking { repository().getForecastForCity("Xyzzyqq", "es") }
+        assertFailure(WeatherError.CITY_NOT_FOUND, result)
+    }
+
+    @Test
+    fun ciudadEncontrada_pideLaPrevisionDeSusCoordenadas() {
+        server.enqueue(MockResponse().setBody("""{"results":[{"name":"Sevilla","latitude":37.38,"longitude":-5.97}]}"""))
+        server.enqueue(MockResponse().setBody(VALID_JSON))
+        val result = runBlocking { repository().getForecastForCity("sevilla", "es") }
+
+        assertEquals("Sevilla", (result as WeatherResult.Success).data.city)
+        assertTrue(server.takeRequest().path!!.startsWith("/v1/search?name=sevilla"))
+        assertTrue(server.takeRequest().path!!.contains("latitude=37.38&longitude=-5.97"))
     }
 
     private companion object {

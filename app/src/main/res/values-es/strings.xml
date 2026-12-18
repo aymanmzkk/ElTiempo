@@ -3,14 +3,34 @@
 
     <!-- Estados de la pantalla -->
     <string name="cargando">Cargando la previsión…</string>
-    <string name="vacio_titulo">Aún no hay previsión</string>
-    <string name="vacio_texto">No hay datos del tiempo que mostrar.</string>
+    <string name="vacio_titulo">¿De dónde quieres ver el tiempo?</string>
+    <string name="vacio_texto">Busca una ciudad o usa tu ubicación.</string>
     <string name="error_sin_conexion">Sin conexión a internet. Revisa el wifi o los datos móviles y vuelve a intentarlo.</string>
     <string name="error_tiempo_agotado">El servicio del tiempo ha tardado demasiado en responder. Inténtalo de nuevo en un momento.</string>
     <string name="error_servidor">El servicio del tiempo está teniendo problemas. Inténtalo más tarde.</string>
     <string name="error_respuesta">Los datos del tiempo recibidos no son válidos.</string>
     <string name="error_conexion">No se ha podido conectar con el servicio del tiempo.</string>
     <string name="boton_reintentar">Reintentar</string>
+
+    <!-- Búsqueda y ubicación -->
+    <string name="ciudad_label">Ciudad</string>
+    <string name="ciudad_placeholder">Busca una ciudad</string>
+    <string name="cd_buscar">Buscar</string>
+    <string name="boton_usar_ubicacion">Usar mi ubicación</string>
+    <string name="tu_ubicacion">Tu ubicación</string>
+    <string name="validacion_vacia">Escribe el nombre de una ciudad</string>
+    <string name="validacion_corta">El nombre es demasiado corto</string>
+    <string name="validacion_larga">El nombre es demasiado largo</string>
+    <string name="error_ciudad_no_encontrada">No se ha encontrado ninguna ciudad con ese nombre.</string>
+    <string name="error_ubicacion_no_disponible">No se ha podido obtener tu ubicación. Comprueba que la ubicación está activada y vuelve a intentarlo.</string>
+
+    <!-- Permiso de ubicación -->
+    <string name="permiso_titulo">Usar tu ubicación</string>
+    <string name="permiso_texto">Para mostrarte el tiempo de donde estás, la app necesita tu ubicación aproximada. Solo se usa para pedir la previsión: no se guarda ni se comparte.</string>
+    <string name="permiso_continuar">Continuar</string>
+    <string name="permiso_ahora_no">Ahora no</string>
+    <string name="permiso_denegado">Sin permiso de ubicación puedes seguir buscando una ciudad.</string>
+    <string name="permiso_denegado_siempre">El permiso de ubicación está bloqueado. Puedes buscar una ciudad o permitirlo en los ajustes de la app.</string>
 
     <!-- Previsión -->
     <string name="temperatura">%1$d°</string>

@@ -1,5 +1,6 @@
 package com.example.eltiempo.data.remote
 
+import android.util.Log
 import com.example.eltiempo.BuildConfig
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -14,6 +15,10 @@ object NetworkModule {
 
     /** Siempre https: Android bloquea el tráfico http sin cifrar por defecto. */
     const val FORECAST_BASE_URL = "https://api.open-meteo.com/"
+    const val GEOCODING_BASE_URL = "https://geocoding-api.open-meteo.com/"
+
+    /** Las coordenadas van en la URL: se ocultan antes de escribir el log. */
+    private val coordinatesInUrl = Regex("(latitude|longitude)=[^&\\s]+")
 
     /** Ignora los campos del JSON que no usamos (timezone, units…). */
     private val json = Json { ignoreUnknownKeys = true }
@@ -33,18 +38,24 @@ object NetworkModule {
 
         // Logs de red solo en debug: en release no se añade el interceptor
         if (BuildConfig.DEBUG) {
-            builder.addInterceptor(
-                HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC }
-            )
+            val logger = HttpLoggingInterceptor { message ->
+                Log.d("OkHttp", message.replace(coordinatesInUrl, "\$1=***"))
+            }
+            builder.addInterceptor(logger.apply { level = HttpLoggingInterceptor.Level.BASIC })
         }
         return builder.build()
     }
 
     fun openMeteoApi(client: OkHttpClient, baseUrl: String = FORECAST_BASE_URL): OpenMeteoApi =
+        retrofit(client, baseUrl).create(OpenMeteoApi::class.java)
+
+    fun geocodingApi(client: OkHttpClient, baseUrl: String = GEOCODING_BASE_URL): GeocodingApi =
+        retrofit(client, baseUrl).create(GeocodingApi::class.java)
+
+    private fun retrofit(client: OkHttpClient, baseUrl: String): Retrofit =
         Retrofit.Builder()
             .baseUrl(baseUrl)
             .client(client)
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
-            .create(OpenMeteoApi::class.java)
 }

@@ -38,6 +38,10 @@ android {
         compose = true
         buildConfig = true // para saber si es una compilación de depuración (BuildConfig.DEBUG)
     }
+    testOptions {
+        // android.util.Log devuelve valores por defecto en los tests de JVM
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 kotlin {
@@ -69,8 +73,12 @@ dependencies {
     implementation(libs.okhttp.logging.interceptor)
     implementation(libs.kotlinx.serialization.json)
 
+    // Ubicación: Fused Location Provider
+    implementation(libs.play.services.location)
+
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

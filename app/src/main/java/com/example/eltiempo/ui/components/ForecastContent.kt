@@ -92,7 +92,7 @@ private fun CurrentWeatherHeader(forecast: Forecast) {
                 tint = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = forecast.city,
+                text = forecast.city ?: stringResource(R.string.tu_ubicacion),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )

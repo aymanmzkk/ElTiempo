@@ -25,7 +25,13 @@ enum class WeatherError(@StringRes val message: Int) {
     MALFORMED(R.string.error_respuesta),
 
     /** Otro fallo de E/S: TLS, tráfico http sin cifrar bloqueado, conexión cortada… */
-    CONNECTION(R.string.error_conexion)
+    CONNECTION(R.string.error_conexion),
+
+    /** La búsqueda no ha devuelto ninguna ciudad. */
+    CITY_NOT_FOUND(R.string.error_ciudad_no_encontrada),
+
+    /** Hay permiso, pero el sistema no da ninguna ubicación (GPS/ubicación desactivados). */
+    LOCATION_UNAVAILABLE(R.string.error_ubicacion_no_disponible)
 }
 
 /** Resultado de una operación del repositorio: o los datos, o el error concreto. */

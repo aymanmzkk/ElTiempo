@@ -2,9 +2,12 @@ package com.example.eltiempo.data.model
 
 import java.time.LocalDate
 
-/** Previsión completa de un sitio: el tiempo de ahora y el de los próximos días. */
+/**
+ * Previsión completa de un sitio: el tiempo de ahora y el de los próximos días.
+ * [city] es null cuando no se sabe el nombre del sitio (la pantalla pone «Tu ubicación»).
+ */
 data class Forecast(
-    val city: String,
+    val city: String?,
     val latitude: Double,
     val longitude: Double,
     val current: CurrentWeather,
