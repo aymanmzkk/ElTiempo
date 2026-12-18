@@ -1,0 +1,87 @@
+package com.example.eltiempo
+
+import com.example.eltiempo.data.WeatherError
+import com.example.eltiempo.data.WeatherRepository
+import com.example.eltiempo.data.WeatherResult
+import com.example.eltiempo.data.remote.NetworkModule
+import kotlinx.coroutines.runBlocking
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Comprueba que cada fallo de red acaba en su WeatherError (servidor falso con MockWebServer). */
+class NetworkErrorsTest {
+
+    private val server = MockWebServer()
+
+    @After
+    fun tearDown() = server.shutdown()
+
+    private fun repository(baseUrl: String = server.url("/").toString()) = WeatherRepository(
+        NetworkModule.openMeteoApi(
+            NetworkModule.okHttpClient(connectTimeoutSeconds = 1, readTimeoutSeconds = 1),
+            baseUrl
+        )
+    )
+
+    private fun result(repo: WeatherRepository = repository()) =
+        runBlocking { repo.getForecast("Madrid", 40.4, -3.7) }
+
+    private fun assertFailure(expected: WeatherError, actual: WeatherResult<*>) =
+        assertEquals(WeatherResult.Failure(expected), actual)
+
+    @Test
+    fun respuestaCorrecta_esExito() {
+        server.enqueue(MockResponse().setBody(VALID_JSON))
+        assertTrue(result() is WeatherResult.Success)
+    }
+
+    @Test
+    fun error500_esErrorDelServidor() {
+        server.enqueue(MockResponse().setResponseCode(503))
+        assertFailure(WeatherError.SERVER, result())
+    }
+
+    @Test
+    fun jsonRoto_esRespuestaMalFormada() {
+        server.enqueue(MockResponse().setBody("{ esto no es json"))
+        assertFailure(WeatherError.MALFORMED, result())
+    }
+
+    @Test
+    fun faltaUnCampo_esRespuestaMalFormada() {
+        server.enqueue(MockResponse().setBody("""{"latitude":1.0,"longitude":2.0}"""))
+        assertFailure(WeatherError.MALFORMED, result())
+    }
+
+    @Test
+    fun servidorQueNoContesta_esTiempoAgotado() {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        assertFailure(WeatherError.TIMEOUT, result())
+    }
+
+    @Test
+    fun hostQueNoExiste_esSinConexion() {
+        assertFailure(WeatherError.NO_CONNECTION, result(repository("https://no-existe.invalid/")))
+    }
+
+    @Test
+    fun conexionRechazada_esSinConexion() {
+        val url = server.url("/").toString()
+        server.shutdown() // nadie escucha en ese puerto: ConnectException
+        assertFailure(WeatherError.NO_CONNECTION, result(repository(url)))
+    }
+
+    private companion object {
+        const val VALID_JSON = """
+            {"latitude":40.4,"longitude":-3.7,
+             "current":{"temperature_2m":10.4,"weather_code":3},
+             "daily":{"time":["2026-12-18"],"weather_code":[61],"temperature_2m_max":[10.7],
+                      "temperature_2m_min":[6.0],"precipitation_probability_max":[95]}}
+        """
+    }
+}

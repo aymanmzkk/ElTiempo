@@ -1,10 +1,13 @@
 package com.example.eltiempo.data.remote
 
+import com.example.eltiempo.BuildConfig
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.util.concurrent.TimeUnit
 
 /** Construye el cliente HTTP (OkHttp) y la API (Retrofit). */
 object NetworkModule {
@@ -15,7 +18,27 @@ object NetworkModule {
     /** Ignora los campos del JSON que no usamos (timezone, units…). */
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun okHttpClient(): OkHttpClient = OkHttpClient.Builder().build()
+    /**
+     * @param connectTimeoutSeconds tiempo máximo para abrir la conexión.
+     * @param readTimeoutSeconds tiempo máximo esperando datos del servidor.
+     */
+    fun okHttpClient(
+        connectTimeoutSeconds: Long = 10,
+        readTimeoutSeconds: Long = 15
+    ): OkHttpClient {
+        val builder = OkHttpClient.Builder()
+            .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
+            .readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
+            .writeTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
+
+        // Logs de red solo en debug: en release no se añade el interceptor
+        if (BuildConfig.DEBUG) {
+            builder.addInterceptor(
+                HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC }
+            )
+        }
+        return builder.build()
+    }
 
     fun openMeteoApi(client: OkHttpClient, baseUrl: String = FORECAST_BASE_URL): OpenMeteoApi =
         Retrofit.Builder()

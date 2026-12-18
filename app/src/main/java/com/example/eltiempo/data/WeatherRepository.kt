@@ -14,8 +14,8 @@ import java.time.LocalDate
  */
 class WeatherRepository(private val api: OpenMeteoApi) {
 
-    suspend fun getForecast(city: String, latitude: Double, longitude: Double): Forecast =
-        api.getForecast(latitude, longitude).toForecast(city)
+    suspend fun getForecast(city: String, latitude: Double, longitude: Double): WeatherResult<Forecast> =
+        safeApiCall { api.getForecast(latitude, longitude).toForecast(city) }
 }
 
 /** Convierte la respuesta de la API (DTO) al modelo propio de la app. */

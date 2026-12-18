@@ -5,7 +5,11 @@
     <string name="cargando">Cargando la previsión…</string>
     <string name="vacio_titulo">Aún no hay previsión</string>
     <string name="vacio_texto">No hay datos del tiempo que mostrar.</string>
-    <string name="error_generico">Algo ha fallado al cargar la previsión.</string>
+    <string name="error_sin_conexion">Sin conexión a internet. Revisa el wifi o los datos móviles y vuelve a intentarlo.</string>
+    <string name="error_tiempo_agotado">El servicio del tiempo ha tardado demasiado en responder. Inténtalo de nuevo en un momento.</string>
+    <string name="error_servidor">El servicio del tiempo está teniendo problemas. Inténtalo más tarde.</string>
+    <string name="error_respuesta">Los datos del tiempo recibidos no son válidos.</string>
+    <string name="error_conexion">No se ha podido conectar con el servicio del tiempo.</string>
     <string name="boton_reintentar">Reintentar</string>
 
     <!-- Previsión -->

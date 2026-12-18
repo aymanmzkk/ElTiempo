@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.eltiempo.R
 import com.example.eltiempo.data.SampleData
+import com.example.eltiempo.data.WeatherError
 import com.example.eltiempo.ui.WeatherUiState
 import com.example.eltiempo.ui.WeatherViewModel
 import com.example.eltiempo.ui.components.EmptyContent
@@ -48,8 +49,8 @@ fun WeatherContent(uiState: WeatherUiState, onRetry: () -> Unit) {
                 text = stringResource(R.string.vacio_texto),
                 modifier = modifier
             )
-            WeatherUiState.Error -> ErrorContent(
-                message = stringResource(R.string.error_generico),
+            is WeatherUiState.Error -> ErrorContent(
+                message = stringResource(uiState.error.message),
                 onRetry = onRetry,
                 modifier = modifier
             )
@@ -77,4 +78,6 @@ private fun EmptyPreview() = ElTiempoTheme { WeatherContent(WeatherUiState.Empty
 
 @Preview(name = "Error")
 @Composable
-private fun ErrorPreview() = ElTiempoTheme { WeatherContent(WeatherUiState.Error, onRetry = {}) }
+private fun ErrorPreview() = ElTiempoTheme {
+    WeatherContent(WeatherUiState.Error(WeatherError.NO_CONNECTION), onRetry = {})
+}

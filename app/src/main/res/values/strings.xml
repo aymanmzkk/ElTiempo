@@ -5,7 +5,11 @@
     <string name="cargando">Loading forecast…</string>
     <string name="vacio_titulo">No forecast yet</string>
     <string name="vacio_texto">There is no weather data to show.</string>
-    <string name="error_generico">Something went wrong while loading the forecast.</string>
+    <string name="error_sin_conexion">No internet connection. Check your Wi-Fi or mobile data and try again.</string>
+    <string name="error_tiempo_agotado">The weather service took too long to respond. Try again in a moment.</string>
+    <string name="error_servidor">The weather service is having problems right now. Try again later.</string>
+    <string name="error_respuesta">The weather data received is not valid.</string>
+    <string name="error_conexion">Could not connect to the weather service.</string>
     <string name="boton_reintentar">Retry</string>
 
     <!-- Previsión -->

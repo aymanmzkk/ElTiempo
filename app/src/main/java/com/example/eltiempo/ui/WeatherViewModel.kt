@@ -7,13 +7,11 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.eltiempo.ElTiempoApplication
 import com.example.eltiempo.data.WeatherRepository
+import com.example.eltiempo.data.WeatherResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.serialization.SerializationException
-import retrofit2.HttpException
-import java.io.IOException
 
 /**
  * Guarda el estado de la pantalla. Como el ViewModel sobrevive a los cambios
@@ -28,19 +26,17 @@ class WeatherViewModel(private val repository: WeatherRepository) : ViewModel() 
         load()
     }
 
-    /** Pide la previsión en una corrutina: no bloquea el hilo principal. */
+    /**
+     * Pide la previsión en una corrutina: no bloquea el hilo principal.
+     * Siempre pasa primero por «cargando», también al pulsar Reintentar.
+     */
     fun load() {
         viewModelScope.launch {
             _uiState.value = WeatherUiState.Loading
-            _uiState.value = try {
-                val forecast = repository.getForecast(FIXED_CITY, FIXED_LATITUDE, FIXED_LONGITUDE)
-                if (forecast.days.isEmpty()) WeatherUiState.Empty else WeatherUiState.Success(forecast)
-            } catch (e: IOException) {
-                WeatherUiState.Error
-            } catch (e: HttpException) {
-                WeatherUiState.Error
-            } catch (e: SerializationException) {
-                WeatherUiState.Error
+            _uiState.value = when (val result = repository.getForecast(FIXED_CITY, FIXED_LATITUDE, FIXED_LONGITUDE)) {
+                is WeatherResult.Success ->
+                    if (result.data.days.isEmpty()) WeatherUiState.Empty else WeatherUiState.Success(result.data)
+                is WeatherResult.Failure -> WeatherUiState.Error(result.error)
             }
         }
     }
