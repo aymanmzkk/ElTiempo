@@ -3,6 +3,7 @@ package com.example.eltiempo.ui.screens
 import android.Manifest
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -69,6 +70,7 @@ fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewM
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val queryError by viewModel.queryError.collectAsStateWithLifecycle()
+    val rainAlertEnabled by viewModel.rainAlertEnabled.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     val activity = LocalActivity.current
@@ -127,6 +129,32 @@ fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewM
         }
     }
 
+    // Aviso de lluvia: en Android 13+ hace falta el permiso de notificaciones.
+    // Se pide al activar el interruptor, que es cuando el usuario entiende para qué es.
+    val notificationDeniedMessage = stringResource(R.string.notif_permiso_denegado)
+    val notificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            viewModel.setRainAlert(true)
+        } else {
+            scope.launch {
+                val result = snackbarHostState.showSnackbar(notificationDeniedMessage, actionLabel = settingsLabel)
+                if (result == SnackbarResult.ActionPerformed) Intents.openAppSettings(context)
+            }
+        }
+    }
+    val onRainAlertChange: (Boolean) -> Unit = { enable ->
+        val needsPermission = enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.setRainAlert(enable)
+        }
+    }
+
     // El permiso se pide solo cuando el usuario pulsa el botón, nunca al abrir la app
     val onUseLocation = {
         val granted = ContextCompat.checkSelfPermission(context, LOCATION_PERMISSION) ==
@@ -153,6 +181,8 @@ fun WeatherScreen(viewModel: WeatherViewModel = viewModel(factory = WeatherViewM
         onUseLocation = onUseLocation,
         onRetry = viewModel::retry,
         showShakeHint = canShake,
+        rainAlertEnabled = rainAlertEnabled,
+        onRainAlertChange = onRainAlertChange,
         onShare = {
             if (shareText != null && !Intents.share(context, shareText, shareTitle)) showMessage(noShareMessage)
         },
@@ -195,6 +225,8 @@ fun WeatherContent(
     onShare: () -> Unit = {},
     onOpenMap: () -> Unit = {},
     showShakeHint: Boolean = false,
+    rainAlertEnabled: Boolean = false,
+    onRainAlertChange: (Boolean) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     Scaffold(
@@ -245,7 +277,14 @@ fun WeatherContent(
                         onRetry = onRetry,
                         modifier = modifier
                     )
-                    is WeatherUiState.Success -> ForecastContent(uiState.forecast, modifier, showShakeHint)
+                    is WeatherUiState.Success -> ForecastContent(
+                        forecast = uiState.forecast,
+                        modifier = modifier,
+                        stale = uiState.stale,
+                        showShakeHint = showShakeHint,
+                        rainAlertEnabled = rainAlertEnabled,
+                        onRainAlertChange = onRainAlertChange
+                    )
                 }
             }
         }

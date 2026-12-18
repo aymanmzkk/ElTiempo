@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,6 +27,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +35,10 @@ import androidx.compose.ui.text.style.TextAlign
 import com.example.eltiempo.R
 import com.example.eltiempo.data.model.DailyForecast
 import com.example.eltiempo.data.model.Forecast
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import kotlin.math.roundToInt
 
@@ -40,19 +47,26 @@ private const val UMBRAL_LLUVIA_RESALTADA = 50
 
 /**
  * Estado «éxito»: cabecera con el tiempo actual y la lista de los próximos días.
+ * [stale] avisa de que es la previsión guardada porque no se ha podido actualizar.
  * [showShakeHint] muestra la pista «Agita el móvil para actualizar».
  */
 @Composable
 fun ForecastContent(
     forecast: Forecast,
     modifier: Modifier = Modifier,
-    showShakeHint: Boolean = false
+    stale: Boolean = false,
+    showShakeHint: Boolean = false,
+    rainAlertEnabled: Boolean = false,
+    onRainAlertChange: (Boolean) -> Unit = {}
 ) {
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(dimensionResource(R.dimen.margen_pantalla)),
         verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.espacio_pequeno))
     ) {
+        if (stale) {
+            item { StaleBanner() }
+        }
         item { CurrentWeatherHeader(forecast) }
         item {
             Text(
@@ -64,6 +78,7 @@ fun ForecastContent(
         itemsIndexed(forecast.days, key = { _, day -> day.date.toEpochDay() }) { index, day ->
             DayRow(day = day, isToday = index == 0)
         }
+        item { RainAlertRow(checked = rainAlertEnabled, onCheckedChange = onRainAlertChange) }
         if (showShakeHint) {
             item {
                 Text(
@@ -129,6 +144,73 @@ private fun CurrentWeatherHeader(forecast: Forecast) {
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Text(
+            text = stringResource(R.string.actualizado, formatDateTime(forecast.updatedAtMillis)),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/** Fecha y hora cortas en el idioma del dispositivo (p. ej. «18/12/26, 22:15»). */
+@Composable
+private fun formatDateTime(millis: Long): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+        .withLocale(locale)
+        .format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))
+}
+
+@Composable
+private fun StaleBanner() {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+        )
+    ) {
+        Text(
+            text = stringResource(R.string.datos_guardados),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(dimensionResource(R.dimen.padding_tarjeta))
+        )
+    }
+}
+
+/** Interruptor del aviso de lluvia. Toda la fila es pulsable (más fácil de tocar). */
+@Composable
+private fun RainAlertRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Card(
+        modifier = Modifier.padding(top = dimensionResource(R.dimen.espacio_mediano)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+                .padding(dimensionResource(R.dimen.padding_tarjeta)),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.aviso_lluvia_titulo),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = stringResource(R.string.aviso_lluvia_texto),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(
+                checked = checked,
+                onCheckedChange = null, // lo gestiona la fila
+                modifier = Modifier.padding(start = dimensionResource(R.dimen.espacio_mediano))
+            )
+        }
     }
 }
 

@@ -9,6 +9,9 @@
          aproximada (unos 2 km) para dar el tiempo de la zona. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
+    <!-- Android 13+: las notificaciones necesitan permiso en tiempo de ejecución -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".ElTiempoApplication"
         android:allowBackup="true"

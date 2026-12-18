@@ -11,7 +11,9 @@ data class Forecast(
     val latitude: Double,
     val longitude: Double,
     val current: CurrentWeather,
-    val days: List<DailyForecast>
+    val days: List<DailyForecast>,
+    /** Cuándo se descargó (milisegundos desde 1970). */
+    val updatedAtMillis: Long
 )
 
 /** El tiempo en este momento. */

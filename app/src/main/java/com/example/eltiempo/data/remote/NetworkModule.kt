@@ -21,7 +21,7 @@ object NetworkModule {
     private val coordinatesInUrl = Regex("(latitude|longitude)=[^&\\s]+")
 
     /** Ignora los campos del JSON que no usamos (timezone, units…). */
-    private val json = Json { ignoreUnknownKeys = true }
+    val json = Json { ignoreUnknownKeys = true }
 
     /**
      * @param connectTimeoutSeconds tiempo máximo para abrir la conexión.

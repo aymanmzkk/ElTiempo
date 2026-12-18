@@ -17,6 +17,7 @@ import org.junit.Test
 class NetworkErrorsTest {
 
     private val server = MockWebServer()
+    private val dao = FakeCachedForecastDao()
 
     @After
     fun tearDown() = server.shutdown()
@@ -25,7 +26,9 @@ class NetworkErrorsTest {
         val client = NetworkModule.okHttpClient(connectTimeoutSeconds = 1, readTimeoutSeconds = 1)
         return WeatherRepository(
             NetworkModule.openMeteoApi(client, baseUrl),
-            NetworkModule.geocodingApi(client, baseUrl)
+            NetworkModule.geocodingApi(client, baseUrl),
+            dao,
+            now = { 1_000L }
         )
     }
 
@@ -39,6 +42,35 @@ class NetworkErrorsTest {
     fun respuestaCorrecta_esExito() {
         server.enqueue(MockResponse().setBody(VALID_JSON))
         assertTrue(result() is WeatherResult.Success)
+    }
+
+    @Test
+    fun respuestaCorrecta_seGuardaEnCacheYSePuedeLeerSinRed() {
+        server.enqueue(MockResponse().setBody(VALID_JSON))
+        val online = result() as WeatherResult.Success
+        server.shutdown() // a partir de aquí no hay servidor
+
+        val cached = runBlocking { repository().cachedForecast() }!!
+        assertEquals(online.data, cached.forecast)
+        assertEquals(40.4, cached.latitude, 0.0)
+        assertEquals(1_000L, cached.forecast.updatedAtMillis)
+    }
+
+    @Test
+    fun error_noBorraLaCacheAnterior() {
+        server.enqueue(MockResponse().setBody(VALID_JSON))
+        result()
+        server.enqueue(MockResponse().setResponseCode(500))
+        result()
+        assertTrue(runBlocking { repository().cachedForecast() } != null)
+    }
+
+    @Test
+    fun cacheConJsonEstropeado_seIgnora() {
+        dao.stored = com.example.eltiempo.data.local.CachedForecastEntity(
+            city = "X", latitude = 0.0, longitude = 0.0, responseJson = "{roto", updatedAtMillis = 0
+        )
+        assertEquals(null, runBlocking { repository().cachedForecast() })
     }
 
     @Test

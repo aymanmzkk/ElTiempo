@@ -8,5 +8,9 @@ sealed interface WeatherUiState {
     data object Loading : WeatherUiState
     data object Empty : WeatherUiState
     data class Error(val error: WeatherError) : WeatherUiState
-    data class Success(val forecast: Forecast) : WeatherUiState
+    /**
+     * [stale] = true cuando no se ha podido actualizar y se enseña la última
+     * previsión guardada en Room.
+     */
+    data class Success(val forecast: Forecast, val stale: Boolean = false) : WeatherUiState
 }

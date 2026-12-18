@@ -70,13 +70,19 @@ class WeatherViewModelTest {
     private val forecastApi = FakeForecastApi()
     private val geocodingApi = FakeGeocodingApi()
     private val location = FakeLocation()
+    private val dao = FakeCachedForecastDao()
+    private val rainAlerts = FakeRainAlerts()
+    private val repository = WeatherRepository(forecastApi, geocodingApi, dao)
     private lateinit var viewModel: WeatherViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        viewModel = WeatherViewModel(WeatherRepository(forecastApi, geocodingApi), location)
+        viewModel = WeatherViewModel(repository, location, rainAlerts)
     }
+
+    /** Simula abrir la app otra vez (ViewModel nuevo con la misma base de datos). */
+    private fun reopenApp() = WeatherViewModel(repository, location, rainAlerts)
 
     @After
     fun tearDown() = Dispatchers.resetMain()
@@ -154,6 +160,39 @@ class WeatherViewModelTest {
         viewModel.searchCity()
         assertTrue(viewModel.refresh())
         assertEquals(2, forecastApi.calls)
+    }
+
+    @Test
+    fun alAbrirConCache_actualizaYQuitaElAviso() {
+        viewModel.onQueryChange("Sevilla")
+        viewModel.searchCity()
+
+        val reopened = reopenApp()
+        val state = reopened.uiState.value as WeatherUiState.Success
+        assertEquals("Sevilla", state.forecast.city)
+        assertFalse(state.stale)
+        assertEquals(2, forecastApi.calls) // la búsqueda + la actualización al abrir
+    }
+
+    @Test
+    fun alAbrirConCacheEnModoAvion_seVeLaPrevisionGuardada() {
+        viewModel.onQueryChange("Sevilla")
+        viewModel.searchCity()
+        forecastApi.failWith = UnknownHostException()
+
+        val reopened = reopenApp()
+        val state = reopened.uiState.value as WeatherUiState.Success
+        assertEquals("Sevilla", state.forecast.city)
+        assertTrue(state.stale)
+        assertTrue(reopened.refresh()) // y se puede volver a intentar
+    }
+
+    @Test
+    fun interruptorDelAviso_activaYDesactivaLaTarea() {
+        viewModel.setRainAlert(true)
+        assertTrue(rainAlerts.enabled.value)
+        viewModel.setRainAlert(false)
+        assertFalse(rainAlerts.enabled.value)
     }
 
     @Test

@@ -46,6 +46,17 @@
     <string name="agitar_actualizando">Updating forecast…</string>
     <string name="agitar_sin_sitio">Search for a city first, then shake to update.</string>
 
+    <!-- Caché y aviso de lluvia -->
+    <string name="actualizado">Updated: %1$s</string>
+    <string name="datos_guardados">Showing the last saved forecast.</string>
+    <string name="aviso_lluvia_titulo">Rain alert</string>
+    <string name="aviso_lluvia_texto">Get a notification if it is going to rain tomorrow. Checked every 6 hours when there is a connection.</string>
+    <string name="notif_canal_nombre">Rain alerts</string>
+    <string name="notif_canal_descripcion">Warns you if it is going to rain tomorrow in the last place you checked.</string>
+    <string name="notif_titulo">It will rain tomorrow</string>
+    <string name="notif_texto">%1$d%% chance of rain in %2$s. Take an umbrella!</string>
+    <string name="notif_permiso_denegado">Without notification permission the rain alert cannot warn you.</string>
+
     <!-- Previsión -->
     <string name="temperatura">%1$d°</string>
     <string name="max_min">%1$d° / %2$d°</string>

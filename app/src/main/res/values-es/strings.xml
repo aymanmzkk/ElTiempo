@@ -46,6 +46,17 @@
     <string name="agitar_actualizando">Actualizando la previsión…</string>
     <string name="agitar_sin_sitio">Primero busca una ciudad; luego agita para actualizar.</string>
 
+    <!-- Caché y aviso de lluvia -->
+    <string name="actualizado">Actualizado: %1$s</string>
+    <string name="datos_guardados">Se muestra la última previsión guardada.</string>
+    <string name="aviso_lluvia_titulo">Aviso de lluvia</string>
+    <string name="aviso_lluvia_texto">Recibe una notificación si mañana va a llover. Se comprueba cada 6 horas cuando hay conexión.</string>
+    <string name="notif_canal_nombre">Avisos de lluvia</string>
+    <string name="notif_canal_descripcion">Avisa si mañana va a llover en el último sitio consultado.</string>
+    <string name="notif_titulo">Mañana va a llover</string>
+    <string name="notif_texto">Probabilidad de lluvia del %1$d %% en %2$s. ¡Coge el paraguas!</string>
+    <string name="notif_permiso_denegado">Sin permiso de notificaciones no se puede avisar de la lluvia.</string>
+
     <!-- Previsión -->
     <string name="temperatura">%1$d°</string>
     <string name="max_min">%1$d° / %2$d°</string>

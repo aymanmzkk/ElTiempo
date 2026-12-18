@@ -22,7 +22,7 @@ class ForecastMappingTest {
     @Test
     fun jsonDeOpenMeteo_seConvierteAlModeloDeLaApp() {
         val response = Json { ignoreUnknownKeys = true }.decodeFromString<ForecastResponse>(body)
-        val forecast = response.toForecast(city = "Madrid")
+        val forecast = response.toForecast(city = "Madrid", updatedAtMillis = 1234L)
 
         assertEquals("Madrid", forecast.city)
         assertEquals(10.4, forecast.current.temperature, 0.0)
@@ -32,5 +32,6 @@ class ForecastMappingTest {
         assertEquals(WeatherCondition.RAIN, forecast.days[0].condition)
         assertEquals(95, forecast.days[0].rainProbability)
         assertEquals(0, forecast.days[1].rainProbability) // null en la API -> 0
+        assertEquals(1234L, forecast.updatedAtMillis)
     }
 }

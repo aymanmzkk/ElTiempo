@@ -19,6 +19,7 @@ object SampleData {
             DailyForecast(today.plusDays(1), WeatherCondition.RAIN, 17.0, 10.0, 80),
             DailyForecast(today.plusDays(2), WeatherCondition.RAIN, 15.0, 9.0, 60),
             DailyForecast(today.plusDays(3), WeatherCondition.CLEAR, 19.0, 8.0, 5)
-        )
+        ),
+        updatedAtMillis = System.currentTimeMillis()
     )
 }

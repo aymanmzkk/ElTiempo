@@ -11,10 +11,13 @@ import com.example.eltiempo.data.WeatherRepository
 import com.example.eltiempo.data.WeatherResult
 import com.example.eltiempo.data.location.LocationSource
 import com.example.eltiempo.data.model.Forecast
+import com.example.eltiempo.work.RainAlerts
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -24,10 +27,11 @@ import java.util.Locale
  */
 class WeatherViewModel(
     private val repository: WeatherRepository,
-    private val location: LocationSource
+    private val location: LocationSource,
+    private val rainAlerts: RainAlerts
 ) : ViewModel() {
 
-    /** Al abrir la app todavía no se ha elegido sitio: estado vacío. */
+    /** Si no hay nada guardado, al abrir la app todavía no hay sitio: estado vacío. */
     private val _uiState = MutableStateFlow<WeatherUiState>(WeatherUiState.Empty)
     val uiState: StateFlow<WeatherUiState> = _uiState.asStateFlow()
 
@@ -41,6 +45,36 @@ class WeatherViewModel(
     /** Última petición hecha, para que «Reintentar» repita exactamente la misma. */
     private var lastRequest: (suspend () -> WeatherResult<Forecast>)? = null
     private var loadJob: Job? = null
+
+    /** Estado del interruptor «Aviso de lluvia»: sale de WorkManager. */
+    val rainAlertEnabled: StateFlow<Boolean> = rainAlerts.enabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    init {
+        showCachedThenRefresh()
+    }
+
+    /**
+     * Enseña al momento la última previsión guardada (sin esperar a la red) y
+     * después intenta actualizarla. Si no hay conexión, se queda la guardada.
+     */
+    private fun showCachedThenRefresh() {
+        loadJob = viewModelScope.launch {
+            val cached = repository.cachedForecast() ?: return@launch
+            _uiState.value = WeatherUiState.Success(cached.forecast)
+
+            val request = suspend { repository.getForecast(cached.city, cached.latitude, cached.longitude) }
+            lastRequest = request
+            _uiState.value = when (val result = request()) {
+                is WeatherResult.Success -> WeatherUiState.Success(result.data)
+                is WeatherResult.Failure -> WeatherUiState.Success(cached.forecast, stale = true)
+            }
+        }
+    }
+
+    fun setRainAlert(enabled: Boolean) {
+        if (enabled) rainAlerts.enable() else rainAlerts.disable()
+    }
 
     fun onQueryChange(text: String) {
         _query.value = text
@@ -102,7 +136,11 @@ class WeatherViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as ElTiempoApplication
-                WeatherViewModel(app.container.weatherRepository, app.container.locationSource)
+                WeatherViewModel(
+                    app.container.weatherRepository,
+                    app.container.locationSource,
+                    app.container.rainAlerts
+                )
             }
         }
     }
