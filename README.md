@@ -5,6 +5,25 @@ Muestra la previsión de tu ubicación o de la ciudad que busques usando datos r
 [Open-Meteo](https://open-meteo.com/), se actualiza al agitar el móvil, avisa si mañana va a llover
 aunque la app esté cerrada y deja compartir la previsión o abrir el sitio en el mapa.
 
+## Capturas
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/capturas/01-inicio.png" width="200"><br>Inicio</td>
+    <td align="center"><img src="docs/capturas/02-prevision.png" width="200"><br>Previsión de una ciudad</td>
+    <td align="center"><img src="docs/capturas/03-fahrenheit.png" width="200"><br>En °F</td>
+    <td align="center"><img src="docs/capturas/04-tema-oscuro.png" width="200"><br>Tema oscuro</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/capturas/05-error.png" width="200"><br>Error con Reintentar</td>
+    <td align="center"><img src="docs/capturas/06-aviso-lluvia.png" width="200"><br>Próximos días y aviso de lluvia</td>
+    <td align="center"><img src="docs/capturas/07-permiso-ubicacion.png" width="200"><br>Permiso de ubicación aproximada (emulador)</td>
+    <td align="center"><img src="docs/capturas/08-sin-conexion.png" width="200"><br>Modo avión: última previsión guardada (emulador)</td>
+  </tr>
+</table>
+
+Las dos últimas capturas son del emulador con el sistema en inglés, por eso la app sale en inglés.
+
 ## Funcionalidades
 
 | Paso | Tema | Qué hace la app |
