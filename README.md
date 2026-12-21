@@ -92,7 +92,7 @@ Para los tests: JUnit 4, kotlinx-coroutines-test, MockWebServer y Robolectric.
 
 ## Tests
 
-46 tests unitarios en `app/src/test`. Cubren:
+13 tests unitarios en `app/src/test`. Cubren:
 
 - La traducción de códigos WMO y de la respuesta de la API.
 - Cada tipo de error de red, usando MockWebServer.
