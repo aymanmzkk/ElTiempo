@@ -1,55 +1,123 @@
-ElTiempo: notas técnicas por paso
-Material de apoyo para escribir diario.md. No va dentro del repositorio. Las columnas «Qué pedí» y «Qué no entendía» solo las puedes escribir tú. Aquí tienes lo que contiene cada commit, las decisiones tomadas, los problemas reales que salieron y cómo se comprobó cada cosa.
+# Diario de desarrollo
 
-Paso 1: esqueleto (commit dcb510d)
-Contenido: Compose + Material 3 con tema claro y oscuro propio (sin colores dinámicos). MVVM: WeatherViewModel expone un StateFlow<WeatherUiState> con 4 estados (Loading, Empty, Error, Success). Datos de ejemplo en SampleData. Textos en values (inglés) y values-es. @Preview de los 4 estados.
-Decisiones: el estado del cielo es un enum propio (WeatherCondition) con texto e icono, que se calcula desde el código WMO (la API devuelve números).
-Problema real: lint avisó (PluralsCandidate) de que «%d percent» debería ser un plural. Se cambió a «%1$d%%».
+Una entrada por paso. Cada paso tiene su commit con el número en el mensaje (`Paso 1` … `Paso 8`).
 
-Paso 2: red (commit fdbd38c)
-Contenido: Retrofit + OkHttp + kotlinx.serialization. DTOs de la respuesta. WeatherRepository convierte el DTO en el modelo propio, así que el ViewModel no sabe nada de Retrofit. AppContainer + ViewModelProvider.Factory (sin Hilt). Permiso INTERNET y atribución «Datos: Open-Meteo.com».
-Comprobado: los datos que devolvía el repositorio coincidían con los de la API consultada directamente con curl.
+---
 
-Paso 3: errores (commit fc3b4a1)
-Contenido: WeatherError con un caso por tipo de fallo y safeApiCall, que traduce cada excepción a su caso. Mensajes en strings, botón Reintentar que vuelve a pasar por «cargando», timeouts en OkHttp y log de red solo en BuildConfig.DEBUG.
-Detalle importante: el orden de los catch. SocketTimeoutException y UnknownHostException también son IOException; si IOException fuera primero, se las tragaría todas con el mismo mensaje.
-Tests: MockWebServer simula 503, JSON roto, campo que falta, servidor que no contesta, host inexistente y conexión rechazada.
+## Paso 1 · Esqueleto de la app
 
-Paso 4: ubicación (commit 11a7932)
-Contenido: solo ACCESS_COARSE_LOCATION. El permiso se pide al pulsar «Usar mi ubicación», después de un diálogo que explica para qué se usa. Fused Location Provider (getCurrentLocation y, si no hay, lastLocation). Geocoder para el nombre del sitio, con «Tu ubicación» si no lo da. Búsqueda de ciudad con la API de geocodificación y validación previa del texto. La app arranca en estado vacío.
-Permiso bloqueado: se detecta cuando, tras denegar, shouldShowRequestPermissionRationale devuelve false.
-Decisión: LocationSource es una interfaz para poder probar el ViewModel sin móvil.
+| Qué pedí | Qué generó | Qué estaba mal o no entendía | Qué cambié y por qué |
+|---|---|---|---|
+| Crear el proyecto con Compose y MVVM, y una pantalla con datos de ejemplo y sus cuatro estados. | Proyecto con Compose y Material 3, tema claro y oscuro. MVVM: `WeatherViewModel` expone un `StateFlow<WeatherUiState>` con cuatro estados (`Loading`, `Empty`, `Error`, `Success`). Modelo `Forecast` con el tiempo actual y los próximos días, datos de ejemplo en `SampleData` y `@Preview` de los cuatro estados. | Lint avisaba (*PluralsCandidate*) de que el texto «%d percent» debería ser un plural. Había además un string (`temperatura`) que no se usaba. | El porcentaje pasa a «%1$d%%», que no necesita plural, y se borra el string sin usar. El estado del cielo es un enum propio (`WeatherCondition`) con su texto e icono, calculado desde el código WMO que devuelve la API. |
 
-Paso 5: intents (commit 09ab07a)
-Contenido: compartir (ACTION_SEND + chooser, sin coordenadas en el texto), ver en el mapa (geo:) y abrir los ajustes de la app (ACTION_APPLICATION_DETAILS_SETTINGS, desde el aviso de permiso bloqueado). Se captura ActivityNotFoundException.
-Problema real: String.format("%.2f") con el idioma en español escribe «40,42» con coma, y el URI geo: deja de ser válido. Se formatea con Locale.US (hay un test que lo comprueba).
+**Revisa antes de seguir**
+- Textos en los composables: ninguno; todos están en `strings.xml` (inglés en `values` y español en `values-es`).
+- Dependencias añadidas:
+  - Compose (BOM, ui, material3, iconos) y `activity-compose`.
+  - Lifecycle: `viewmodel-compose` para el ViewModel y `runtime-compose` para `collectAsStateWithLifecycle`.
+  - Las de test son las de la plantilla del proyecto.
+  - Todas se usan.
 
-Paso 6: sensores (commit 6592aee)
-Contenido: ShakeDetector (umbral 2,7 g y mínimo 1 s entre sacudidas) como lógica pura con tests. El listener se registra en onResume y se quita en onPause con LifecycleResumeEffect. Al agitar: vibración corta y mensaje.
-Barómetro (opcional): no está hecho.
-Respuesta a «Sin el tiempo mínimo, ¿cuántas recargas lanza una sacudida?»: varias. Una sacudida son varias lecturas seguidas por encima del umbral (con SENSOR_DELAY_UI llegan unas 15 por segundo), y cada una lanzaría una recarga. El test variasLecturasFuertesSeguidas_cuentanComoUnaSola lo muestra.
-Comprobado en el emulador: una sacudida de 0,6 s produjo exactamente 1 recarga. Una «sacudida» de más de 1 s cuenta como dos, que es lo previsto.
+**Funciona si:** el estado vive en el ViewModel, que sobrevive al giro de pantalla. Al cambiar el idioma del sistema, los textos salen de `values` o de `values-es`.
 
-Paso 7: segundo plano (commit 7747f8a)
-Contenido: Room guarda la última previsión y se muestra al abrir sin esperar a la red; luego se intenta actualizar y, sin conexión, se avisa con «Se muestra la última previsión guardada». RainCheckWorker con WorkManager: cada 6 h, solo con conexión, trabajo único con KEEP. Notificación si mañana la lluvia llega al 60 %, con PendingIntent explícito a MainActivity (FLAG_IMMUTABLE). POST_NOTIFICATIONS se pide al activar el interruptor «Aviso de lluvia».
-«Revisa antes de seguir»: el intervalo es de 6 h (≥ 15 min). Con KEEP, programarlo 3 veces deja 1 sola tarea (comprobado, mismo id). El intent de la notificación es explícito.
-Comprobado: el Worker real lanzó la notificación («Mañana va a llover… 100 %») y al tocarla abre MainActivity. En el emulador, en modo avión, se ve la última previsión.
+---
 
-Paso 8: seguridad (commit 6485a64)
-Contenido: DataStore para la unidad (°C/°F, se manda a la API como temperature_unit) y la última ciudad (aparece en el buscador al abrir). La caché guarda la unidad: versión 2 de la base de datos con su migración (probada con una base de datos de la versión 1).
+## Paso 2 · Datos reales con Retrofit
 
-Repaso:
-Permisos propios: INTERNET, ACCESS_COARSE_LOCATION y POST_NOTIFICATIONS. Los que añade WorkManager están explicados en el manifiesto.
-usesCleartextTraffic="false": en Android 8 (minSdk 26) el http sin cifrar todavía estaba permitido por defecto.
-Sin claves: Open-Meteo no necesita.
-Logcat: el log de red oculta latitude, longitude y name. Comprobado en el emulador, donde no aparece ninguna coordenada.
-Problema real: el diálogo de permiso decía que la ubicación «no se guarda», pero desde el paso 7 la caché guarda las coordenadas. Se corrigió el texto.
-Cómo se ha comprobado todo
-46 tests de JVM (ViewModel, repositorio con MockWebServer, validador, detector de sacudidas, umbral de lluvia, URI geo, ocultación de logs). Lint sin errores.
-Prueba temporal con la API real (no está en el repo): búsqueda, validación, compartir, mapa, °F, aviso de lluvia, error de ciudad inexistente, modo oscuro, inglés, Worker con notificación y migración de Room.
-Emulador (API 37): permiso de ubicación (el sistema ofrece solo «aproximada»), ubicación, sacudida y modo avión.
-Pendiente de probar
-Un móvil real.
-Denegar el permiso de ubicación dos veces y usar el botón «Ajustes».
-Que la notificación aparezca sola a las 6 h.
-Truco para el emulador: adb emu geo fix no le dio posición al emulador sin ventana. Funciona poner la ubicación desde Extended controls → Location del emulador con ventana.
+| Qué pedí | Qué generó | Qué estaba mal o no entendía | Qué cambié y por qué |
+|---|---|---|---|
+| Pedir la previsión a Open-Meteo con Retrofit y mostrarla para unas coordenadas fijas. | Retrofit con OkHttp y kotlinx.serialization. `OpenMeteoApi`, DTOs de la respuesta y `WeatherRepository`, que convierte el DTO en el modelo propio. `AppContainer` con una factory para el ViewModel, sin Hilt. Permiso `INTERNET` y la atribución «Datos: Open-Meteo.com». | Nada que corregir en este paso. | Se comprobó que los datos del repositorio coincidían con los de la API consultada directamente para las mismas coordenadas. |
+
+**Revisa antes de seguir**
+- `INTERNET` es un permiso *normal*: se concede al instalar y no se pide al usuario.
+- La URL base es `https://api.open-meteo.com/`.
+- El ViewModel solo conoce `WeatherRepository`; Retrofit queda dentro de la capa `data`.
+
+---
+
+## Paso 3 · Cuando la red falla
+
+| Qué pedí | Qué generó | Qué estaba mal o no entendía | Qué cambié y por qué |
+|---|---|---|---|
+| Que la app explique qué ha fallado (sin conexión, tiempo agotado, servidor, respuesta mal formada) y deje reintentar. | `WeatherError`, con un caso por tipo de fallo, y `safeApiCall`, que traduce cada excepción a su caso. Mensajes en `strings.xml`, botón Reintentar, *timeouts* en OkHttp y log de red. | El orden de los `catch` importa: `SocketTimeoutException` y `UnknownHostException` también son `IOException`. Si `IOException` va primero, todo acaba con el mismo mensaje. | `IOException` se captura en último lugar. El log de red solo se activa con `BuildConfig.DEBUG`. Hay tests con MockWebServer para estos casos: 503, JSON roto, campo que falta, servidor que no contesta, host inexistente y conexión rechazada. |
+
+**Revisa antes de seguir**
+- No hay ningún `catch (e: Exception)` genérico: cada excepción tiene su caso.
+- Reintentar vuelve a pasar por el estado «cargando».
+- El interceptor de logs no está activo en *release*.
+- Con una URL `http:`, Android 9 o superior bloquea el tráfico sin cifrar («Cleartext HTTP traffic not permitted») y la petición falla.
+
+---
+
+## Paso 4 · El tiempo donde estoy
+
+| Qué pedí | Qué generó | Qué estaba mal o no entendía | Qué cambié y por qué |
+|---|---|---|---|
+| Usar mi ubicación con el permiso justo, pedido al pulsar el botón, y poder buscar una ciudad. | Fused Location Provider: `getCurrentLocation` y, si no hay resultado, `lastLocation`. Geocoder para el nombre del sitio. Diálogo que explica para qué se usa la ubicación antes de pedir el permiso. Búsqueda de ciudad con la API de geocodificación. | Para el tiempo no hace falta la ubicación exacta. Además había que saber cuándo el permiso queda bloqueado. | Se usa **`ACCESS_COARSE_LOCATION`**, porque la ubicación aproximada basta para la previsión de una zona. Se pide al pulsar «Usar mi ubicación», no al abrir la app. `LocationSource` es una interfaz para poder probar el ViewModel sin móvil. |
+
+**Revisa antes de seguir**
+- **COARSE o FINE:** COARSE, por lo explicado arriba. En el emulador, el sistema ofrece solo «aproximada».
+- **Si el usuario lo deniega dos veces**, Android deja de mostrar el diálogo. La app lo detecta porque `shouldShowRequestPermissionRationale` devuelve `false` y ofrece ir a los ajustes de la app.
+- El texto de búsqueda se valida antes de llamar a la API: no puede estar vacío y debe tener entre 2 y 60 caracteres.
+- La ubicación no aparece en Logcat; el log de red oculta las coordenadas.
+
+---
+
+## Paso 5 · Compartir y abrir en el mapa
+
+| Qué pedí | Qué generó | Qué estaba mal o no entendía | Qué cambié y por qué |
+|---|---|---|---|
+| Compartir la previsión, abrirla en el mapa e ir a los ajustes si el permiso está bloqueado. | Compartir con `ACTION_SEND` y el selector de apps del sistema. Ver en el mapa con una URI `geo:`. Botón a los ajustes de la app (`ACTION_APPLICATION_DETAILS_SETTINGS`) cuando el permiso está bloqueado. | `String.format("%.2f")` con el móvil en español escribe «40,42» con coma, y la URI `geo:` deja de ser válida. | Las coordenadas se formatean con `Locale.US`, y un test lo comprueba. |
+
+**Revisa antes de seguir**
+- Si no hay app de mapas, se captura `ActivityNotFoundException`, se muestra un aviso y la app no se cierra.
+- El texto compartido sale de `strings.xml` con argumentos.
+- Al compartir solo van la ciudad y la previsión, sin coordenadas. El mapa sí las necesita para abrir el sitio.
+
+---
+
+## Paso 6 · Agitar para actualizar
+
+| Qué pedí | Qué generó | Qué estaba mal o no entendía | Qué cambié y por qué |
+|---|---|---|---|
+| Recargar la previsión al agitar el móvil, con un umbral y un tiempo mínimo entre sacudidas. | `ShakeDetector` con el acelerómetro: umbral de 2,7 g y un mínimo de 1 s entre sacudidas. Va como lógica aparte para poder probarlo. El listener se registra al mostrarse la pantalla y se quita al salir (`LifecycleResumeEffect`). Al agitar, el móvil vibra y sale un mensaje. | Nada que corregir. El barómetro (opcional) no está hecho. | Se probó en el emulador con los sensores virtuales: una sacudida de unos 0,6 s produjo exactamente una recarga. |
+
+**Revisa antes de seguir**
+- **Sin el tiempo mínimo, una sacudida lanza varias recargas.** Una sacudida son varias lecturas seguidas por encima del umbral; con `SENSOR_DELAY_UI` llegan unas 15 por segundo, y cada una dispararía una recarga.
+- El test `variasLecturasFuertesSeguidas_cuentanComoUnaSola` lo comprueba.
+
+---
+
+## Paso 7 · Aviso de lluvia
+
+| Qué pedí | Qué generó | Qué estaba mal o no entendía | Qué cambié y por qué |
+|---|---|---|---|
+| Guardar la última previsión para verla sin conexión y avisar si mañana va a llover, aunque la app esté cerrada. | Room guarda la última previsión, que se muestra al abrir sin esperar a la red. Sin conexión, aparece el aviso «Se muestra la última previsión guardada». `RainCheckWorker` con WorkManager, cada 6 h y solo con conexión. Notificación si la probabilidad de lluvia de mañana llega al 60 %. | Nada que corregir. | `POST_NOTIFICATIONS` se pide al activar el interruptor «Aviso de lluvia», no al abrir la app. |
+
+**Revisa antes de seguir**
+- El intervalo es de 6 h, por encima del mínimo de 15 minutos.
+- El trabajo es único (`enqueueUniquePeriodicWork` con `KEEP`). Al activarlo 3 veces queda una sola tarea con el mismo id.
+- El intent de la notificación es explícito (`MainActivity`), con `FLAG_IMMUTABLE`.
+
+**Funciona si:** en modo avión se ve la última previsión. Se comprobó en el emulador. También se comprobó que el Worker lanza la notificación y que al tocarla se abre la app.
+
+---
+
+## Paso 8 · Revisión de seguridad
+
+| Qué pedí | Qué generó | Qué estaba mal o no entendía | Qué cambié y por qué |
+|---|---|---|---|
+| Guardar las preferencias (°C/°F y última ciudad) y repasar permisos, claves y logs. | DataStore para la unidad (°C o °F, que se envía a la API como `temperature_unit`) y para la última ciudad, que aparece en el buscador al abrir. La caché guarda la unidad, con la versión 2 de la base de datos y su migración. | El diálogo del permiso decía que la ubicación «no se guarda», pero desde el paso 7 la caché guarda las coordenadas. | Se corrigió el texto para que diga la verdad. Se añadió `usesCleartextTraffic="false"`, porque en Android 8 (minSdk 26) el `http` sin cifrar todavía estaba permitido por defecto. |
+
+**Revisa antes de seguir**
+- **Permisos:** solo `INTERNET`, `ACCESS_COARSE_LOCATION` y `POST_NOTIFICATIONS`. Los que añade WorkManager están explicados en el manifiesto.
+- **Claves:** no hay claves ni secretos; Open-Meteo no los necesita.
+- **Logcat:** no muestra coordenadas ni datos personales. El log de red oculta `latitude`, `longitude` y `name`, y en el emulador no apareció ninguna coordenada.
+
+---
+
+## Pendiente de probar
+
+- En un móvil real.
+- Denegar el permiso de ubicación dos veces y usar el botón de Ajustes.
+- Que la notificación aparezca sola pasadas las 6 h.
